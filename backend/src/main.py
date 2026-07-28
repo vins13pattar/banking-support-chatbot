@@ -6,8 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.config import settings
 from src.api.routes import router
+from src.config import settings
 
 # Configure logging
 logging.basicConfig(
@@ -48,10 +48,5 @@ app.include_router(router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn
-    
-    uvicorn.run(
-        "src.main:app", 
-        host=settings.api_host, 
-        port=settings.api_port, 
-        reload=True
-    )
+
+    uvicorn.run("src.main:app", host=settings.api_host, port=settings.api_port, reload=True)

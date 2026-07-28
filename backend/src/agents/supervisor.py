@@ -2,14 +2,10 @@
 
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
-from langchain_openai import ChatOpenAI
 
-from src.config import settings
 from src.graphs.state import BankingSupportState
 from src.schemas.routing import RoutingDecision
-
-# LLM
-llm = ChatOpenAI(model=settings.llm_model, temperature=0)
+from src.services.llm import get_chat_model
 
 # Agents that must never run before the customer is verified. This gate is
 # enforced here in code against the agent that was actually chosen, NOT
@@ -72,24 +68,26 @@ async def supervisor_node(state: BankingSupportState, config: RunnableConfig | N
     # thread_id "None". supervisor_node always runs first (START ->
     # supervisor), so patching it in here makes it available to every
     # downstream node for the rest of the turn.
-    resolved_thread_id = state.get("thread_id") or ((config or {}).get("configurable") or {}).get("thread_id")
+    resolved_thread_id = state.get("thread_id") or ((config or {}).get("configurable") or {}).get(
+        "thread_id"
+    )
 
     system_message = SUPERVISOR_PROMPT.format(
         customer_verified=state.get("customer_verified", False),
-        customer_id=state.get("customer_id", "None")
+        customer_id=state.get("customer_id", "None"),
     )
-    
+
     messages = [SystemMessage(content=system_message)] + state["messages"]
-    
+
     # Force structured output using RoutingDecision schema
-    structured_llm = llm.with_structured_output(RoutingDecision)
-    
+    structured_llm = get_chat_model().with_structured_output(RoutingDecision)
+
     decision: RoutingDecision = await structured_llm.ainvoke(messages)
-    
+
     target = enforce_auth_gate(decision.target_agent, state.get("customer_verified", False))
 
     return {
         "active_agent": target,
-        "intent": target, # loosely using intent as active agent for now
+        "intent": target,  # loosely using intent as active agent for now
         "thread_id": resolved_thread_id,
     }

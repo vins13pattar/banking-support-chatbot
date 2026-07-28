@@ -1,10 +1,10 @@
 """Audit event model."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlmodel import Column, Field, SQLModel
 from sqlalchemy import JSON
+from sqlmodel import Column, Field, SQLModel
 
 
 class AuditEvent(SQLModel, table=True):
@@ -16,6 +16,8 @@ class AuditEvent(SQLModel, table=True):
     thread_id: str = Field(index=True, max_length=100)
     actor_type: str = Field(max_length=20)  # agent, reviewer, system
     actor_id: str = Field(max_length=100)
-    event_type: str = Field(max_length=50)  # approval_requested, approved, rejected, action_executed, escalated
+    event_type: str = Field(
+        max_length=50
+    )  # approval_requested, approved, rejected, action_executed, escalated
     event_payload: dict = Field(default_factory=dict, sa_column=Column(JSON))
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

@@ -35,17 +35,25 @@ def make_transaction_read_tools(customer_id: str):
         return {"status": "success", "transactions": txns}
 
     class SearchTransactionsInput(BaseModel):
-        merchant_query: str | None = Field(default=None, description="Partial or full merchant name to search for")
-        status: str | None = Field(default=None, description="Filter by status (completed, pending, failed, reversed)")
+        merchant_query: str | None = Field(
+            default=None, description="Partial or full merchant name to search for"
+        )
+        status: str | None = Field(
+            default=None, description="Filter by status (completed, pending, failed, reversed)"
+        )
 
     @tool("search_transactions", args_schema=SearchTransactionsInput)
-    def search_transactions_tool(merchant_query: str | None = None, status: str | None = None) -> dict:
+    def search_transactions_tool(
+        merchant_query: str | None = None, status: str | None = None
+    ) -> dict:
         """Search for specific transactions by merchant name or status."""
         txns = search_transactions(customer_id, merchant_query, status)
         return {"status": "success", "transactions": txns}
 
     class GetTransactionDetailsInput(BaseModel):
-        transaction_reference: str = Field(description="The unique transaction reference ID (e.g., TXN-1234)")
+        transaction_reference: str = Field(
+            description="The unique transaction reference ID (e.g., TXN-1234)"
+        )
 
     @tool("get_transaction_details", args_schema=GetTransactionDetailsInput)
     def get_transaction_details_tool(transaction_reference: str) -> dict:
@@ -59,7 +67,9 @@ def make_transaction_read_tools(customer_id: str):
 
 
 class ProposeDisputeInput(BaseModel):
-    transaction_reference: str = Field(description="The transaction reference being disputed (e.g. TXN-7782)")
+    transaction_reference: str = Field(
+        description="The transaction reference being disputed (e.g. TXN-7782)"
+    )
     reason: str = Field(description="The customer's reason for disputing the transaction")
 
 

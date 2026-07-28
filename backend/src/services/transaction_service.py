@@ -2,6 +2,7 @@
 
 import uuid
 from typing import Any
+
 from sqlalchemy import desc
 from sqlmodel import Session, select
 
@@ -47,7 +48,9 @@ def get_recent_transactions(customer_id: str, limit: int = 10) -> list[dict[str,
         return [_serialize_transaction(txn) for txn in results]
 
 
-def search_transactions(customer_id: str, merchant_query: str | None = None, status: str | None = None) -> list[dict[str, Any]]:
+def search_transactions(
+    customer_id: str, merchant_query: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
     """Search transactions for a customer based on criteria."""
     account_ids = _get_customer_account_ids(customer_id)
     if not account_ids:

@@ -1,13 +1,10 @@
 """Authentication Agent."""
 
-from langchain_core.messages import SystemMessage
-from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
+from langchain_core.messages import SystemMessage
 
-from src.config import settings
+from src.services.llm import get_chat_model
 from src.tools.customer_tools import verify_customer_tool
-
-llm = ChatOpenAI(model=settings.llm_model, temperature=0)
 
 AUTH_PROMPT = """You are the Authentication Agent.
 The user needs to be verified before they can access sensitive account information.
@@ -24,34 +21,34 @@ If verification is successful, politely inform the user that they are verified a
 If verification fails, inform the user and ask them to try again.
 """
 
-# Create the agent
-auth_agent = create_agent(
-    model=llm,
-    tools=[verify_customer_tool],
-    system_prompt=SystemMessage(content=AUTH_PROMPT)
-)
 
 async def authentication_node(state: dict) -> dict:
     """Run the authentication agent."""
+    auth_agent = create_agent(
+        model=get_chat_model(),
+        tools=[verify_customer_tool],
+        system_prompt=SystemMessage(content=AUTH_PROMPT),
+    )
     result = await auth_agent.ainvoke(state)
-    
+
     # We need to extract verification status from the tool calls/messages
     # but for now, we'll just pass the messages back. The state will be updated
     # by the tool if we intercept it, or we can just parse the output.
     # A robust way is to look for tool messages in the result.
-    
+
     customer_verified = state.get("customer_verified", False)
     customer_id = state.get("customer_id", None)
-    
+
     for message in reversed(result["messages"]):
         if message.type == "tool" and message.name == "verify_customer":
             import json
+
             try:
                 data = json.loads(message.content)
                 if data.get("status") == "success":
                     customer_verified = True
                     customer_id = data.get("customer_id")
-            except:
+            except (TypeError, ValueError):
                 pass
             break
 
@@ -62,5 +59,5 @@ async def authentication_node(state: dict) -> dict:
         "messages": new_messages,
         "customer_verified": customer_verified,
         "customer_id": customer_id,
-        "active_agent": None  # reset to none to go back to supervisor on next turn
+        "active_agent": None,  # reset to none to go back to supervisor on next turn
     }

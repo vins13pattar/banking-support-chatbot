@@ -11,7 +11,9 @@ class CreateSupportTicketInput(BaseModel):
     thread_id: str = Field(description="The LangGraph conversation thread ID")
     category: str = Field(description="Ticket category (dispute, card_issue, escalation, general)")
     description: str = Field(description="Detailed description of the issue")
-    priority: str = Field(default="medium", description="Ticket priority (low, medium, high, critical)")
+    priority: str = Field(
+        default="medium", description="Ticket priority (low, medium, high, critical)"
+    )
 
 
 @tool("create_support_ticket", args_schema=CreateSupportTicketInput)
@@ -20,7 +22,7 @@ def create_support_ticket_tool(
     category: str,
     description: str,
     customer_id: str | None = None,
-    priority: str = "medium"
+    priority: str = "medium",
 ) -> dict:
     """Create a new customer support ticket.
     Returns the ticket_id which should be provided to the customer.
@@ -30,7 +32,7 @@ def create_support_ticket_tool(
         thread_id=thread_id,
         category=category,
         description=description,
-        priority=priority
+        priority=priority,
     )
     return {"status": "success", "ticket": ticket}
 

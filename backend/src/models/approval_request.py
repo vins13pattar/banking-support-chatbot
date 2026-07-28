@@ -1,10 +1,10 @@
 """Approval request model."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlmodel import Column, Field, SQLModel
 from sqlalchemy import JSON
+from sqlmodel import Column, Field, SQLModel
 
 
 class ApprovalRequest(SQLModel, table=True):
@@ -22,5 +22,5 @@ class ApprovalRequest(SQLModel, table=True):
     status: str = Field(default="pending", max_length=20)  # pending, approved, rejected, modified
     reviewer: str = Field(default="", max_length=100)
     reviewer_comment: str = Field(default="")
-    requested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    requested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     reviewed_at: datetime | None = Field(default=None)

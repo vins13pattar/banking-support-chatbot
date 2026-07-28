@@ -1,11 +1,11 @@
 """FastAPI routes for the custom backend."""
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 from src.database import get_db
-from src.models.support_ticket import SupportTicket
 from src.models.audit_event import AuditEvent
+from src.models.support_ticket import SupportTicket
 from src.schemas.approval import ApprovalDecision
 from src.services.approval_service import get_pending_approvals, submit_approval_decision
 from src.services.ticket_service import get_ticket_status

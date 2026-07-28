@@ -1,6 +1,6 @@
 """Approval service interacting with the LangGraph API."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from sqlmodel import Session, select
@@ -13,7 +13,7 @@ from src.schemas.approval import ApprovalDecision
 
 class LangGraphClient:
     """Simple client for interacting with the LangGraph Agent Server."""
-    
+
     def __init__(self):
         self.base_url = settings.langgraph_api_url
         self.client = httpx.AsyncClient(base_url=self.base_url, timeout=30.0)
@@ -38,15 +38,10 @@ class LangGraphClient:
         """
         payload = {
             "assistant_id": settings.langgraph_assistant_id,
-            "command": {
-                "resume": decision.model_dump()
-            }
+            "command": {"resume": decision.model_dump()},
         }
 
-        response = await self.client.post(
-            f"/threads/{thread_id}/runs/wait",
-            json=payload
-        )
+        response = await self.client.post(f"/threads/{thread_id}/runs/wait", json=payload)
         response.raise_for_status()
         return response.json()
 
@@ -110,9 +105,9 @@ def get_or_create_pending_approval(
 
 async def get_pending_approvals() -> list[dict]:
     """Get all pending approvals.
-    
-    In a real system, we'd query our own DB if we synced it, or use the LangGraph API's 
-    search endpoints. For this prototype, we'll return a mock list or just rely on the 
+
+    In a real system, we'd query our own DB if we synced it, or use the LangGraph API's
+    search endpoints. For this prototype, we'll return a mock list or just rely on the
     frontend explicitly knowing the thread_id.
     Since we can't easily query all suspended threads without LangGraph Studio's internal APIs,
     we'll provide a mock or require the thread_id.
@@ -120,7 +115,7 @@ async def get_pending_approvals() -> list[dict]:
     with Session(engine) as session:
         statement = select(ApprovalRequest).where(ApprovalRequest.status == "pending")
         results = session.exec(statement).all()
-        
+
         return [
             {
                 "approval_id": str(req.id),
@@ -130,13 +125,15 @@ async def get_pending_approvals() -> list[dict]:
                 "action_summary": req.action_summary,
                 "risk_level": req.risk_level,
                 "proposed_payload": req.proposed_payload,
-                "requested_at": req.requested_at.isoformat()
+                "requested_at": req.requested_at.isoformat(),
             }
             for req in results
         ]
 
 
-async def submit_approval_decision(thread_id: str, decision: ApprovalDecision, reviewer: str = "admin") -> dict:
+async def submit_approval_decision(
+    thread_id: str, decision: ApprovalDecision, reviewer: str = "admin"
+) -> dict:
     """Submit a decision and resume the LangGraph thread.
 
     Resume the graph BEFORE writing the decision to the DB, not after. If
@@ -157,8 +154,7 @@ async def submit_approval_decision(thread_id: str, decision: ApprovalDecision, r
     # Resume succeeded; now record the decision.
     with Session(engine) as session:
         statement = select(ApprovalRequest).where(
-            ApprovalRequest.thread_id == thread_id,
-            ApprovalRequest.status == "pending"
+            ApprovalRequest.thread_id == thread_id, ApprovalRequest.status == "pending"
         )
         req = session.exec(statement).first()
 
@@ -169,8 +165,12 @@ async def submit_approval_decision(thread_id: str, decision: ApprovalDecision, r
 
             req.reviewer = reviewer
             req.reviewer_comment = decision.reviewer_comment
-            req.reviewed_at = datetime.now(timezone.utc)
+            req.reviewed_at = datetime.now(UTC)
             session.add(req)
             session.commit()
 
-    return {"status": "success", "message": "Thread resumed successfully.", "langgraph_result": result}
+    return {
+        "status": "success",
+        "message": "Thread resumed successfully.",
+        "langgraph_result": result,
+    }

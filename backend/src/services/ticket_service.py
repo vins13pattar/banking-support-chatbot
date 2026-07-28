@@ -2,6 +2,7 @@
 
 import uuid
 from typing import Any
+
 from sqlmodel import Session, select
 
 from src.database import engine
@@ -9,11 +10,7 @@ from src.models.support_ticket import SupportTicket
 
 
 def create_support_ticket(
-    customer_id: str,
-    thread_id: str,
-    category: str,
-    description: str,
-    priority: str = "medium"
+    customer_id: str, thread_id: str, category: str, description: str, priority: str = "medium"
 ) -> dict[str, Any]:
     """Create a new support ticket."""
     with Session(engine) as session:
@@ -23,12 +20,12 @@ def create_support_ticket(
             category=category,
             description=description,
             priority=priority,
-            status="open"
+            status="open",
         )
         session.add(ticket)
         session.commit()
         session.refresh(ticket)
-        
+
         return {
             "ticket_id": str(ticket.id),
             "category": ticket.category,
@@ -42,7 +39,7 @@ def get_ticket_status(ticket_id: str) -> dict[str, Any] | None:
     with Session(engine) as session:
         statement = select(SupportTicket).where(SupportTicket.id == uuid.UUID(ticket_id))
         ticket = session.exec(statement).first()
-        
+
         if ticket:
             return {
                 "ticket_id": str(ticket.id),

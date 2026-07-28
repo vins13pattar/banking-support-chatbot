@@ -1,11 +1,11 @@
 """Pydantic schemas for the banking support chatbot."""
 
-from src.schemas.routing import RoutingDecision
-from src.schemas.intent import IntentClassification
 from src.schemas.actions import ProposedAction
-from src.schemas.risk import RiskClassification
+from src.schemas.approval import ApprovalDecision, ApprovalRequestSchema
+from src.schemas.intent import IntentClassification
 from src.schemas.responses import AgentResponse
-from src.schemas.approval import ApprovalRequestSchema, ApprovalDecision
+from src.schemas.risk import RiskClassification
+from src.schemas.routing import RoutingDecision
 
 __all__ = [
     "RoutingDecision",

@@ -1,21 +1,20 @@
 """Main LangGraph compilation."""
 
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
 
-from src.graphs.state import BankingSupportState
-from src.agents.supervisor import supervisor_node, PROTECTED_AGENTS
-from src.agents.authentication import authentication_node
-from src.agents.faq import faq_node
 from src.agents.account import account_node
-from src.agents.transaction import transaction_node
-from src.agents.card import card_node
-from src.agents.customer_consent import customer_consent_node
-from src.agents.compliance import compliance_node
-from src.agents.human_approval import human_approval_node
 from src.agents.action_executor import action_executor_node
-from src.agents.response import response_node
+from src.agents.authentication import authentication_node
+from src.agents.card import card_node
+from src.agents.compliance import compliance_node
+from src.agents.customer_consent import customer_consent_node
 from src.agents.escalation import escalation_node
-
+from src.agents.faq import faq_node
+from src.agents.human_approval import human_approval_node
+from src.agents.response import response_node
+from src.agents.supervisor import PROTECTED_AGENTS, supervisor_node
+from src.agents.transaction import transaction_node
+from src.graphs.state import BankingSupportState
 
 DETERMINISTIC_HANDOFF_TARGETS = {
     "customer_consent",
@@ -27,7 +26,9 @@ DETERMINISTIC_HANDOFF_TARGETS = {
 }
 
 # Every node name route_from_supervisor is allowed to dispatch to.
-ROUTABLE_FROM_SUPERVISOR = PROTECTED_AGENTS | DETERMINISTIC_HANDOFF_TARGETS | {"authentication", "faq"}
+ROUTABLE_FROM_SUPERVISOR = (
+    PROTECTED_AGENTS | DETERMINISTIC_HANDOFF_TARGETS | {"authentication", "faq"}
+)
 
 
 def route_from_supervisor(state: BankingSupportState) -> str:
@@ -120,7 +121,7 @@ workflow.add_conditional_edges(
         "response": "response",
         "escalation": "escalation",
         END: END,
-    }
+    },
 )
 
 # Authentication: go back to supervisor only if verified, otherwise END (wait for user)

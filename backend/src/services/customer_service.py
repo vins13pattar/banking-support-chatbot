@@ -18,7 +18,7 @@ def verify_customer(customer_number: str, dob: str, last_4_phone: str) -> Custom
     customer = get_customer_by_number(customer_number)
     if not customer:
         return None
-    
+
     # Mock verification: check DOB and last 4 digits of phone
     if customer.date_of_birth == dob and customer.verification_answer == last_4_phone:
         # Update verification status in db (mocking real-world auth flow)
@@ -30,5 +30,5 @@ def verify_customer(customer_number: str, dob: str, last_4_phone: str) -> Custom
                 session.commit()
                 session.refresh(db_customer)
                 return db_customer
-                
+
     return None

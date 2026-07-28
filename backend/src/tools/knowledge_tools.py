@@ -3,12 +3,15 @@
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from src.services.knowledge_service import search_knowledge_base, get_policy_document
+from src.services.knowledge_service import get_policy_document, search_knowledge_base
 
 
 class SearchKnowledgeBaseInput(BaseModel):
     query: str = Field(description="The search query or keywords")
-    category: str | None = Field(default=None, description="Optional category filter (general, accounts, cards, loans, fees, policies)")
+    category: str | None = Field(
+        default=None,
+        description="Optional category filter (general, accounts, cards, loans, fees, policies)",
+    )
 
 
 @tool("search_banking_knowledge", args_schema=SearchKnowledgeBaseInput)
@@ -19,7 +22,7 @@ def search_banking_knowledge_tool(query: str, category: str | None = None) -> di
     results = search_knowledge_base(query, category)
     if not results:
         return {"status": "error", "message": "No matching knowledge documents found."}
-    
+
     return {"status": "success", "documents": results}
 
 
