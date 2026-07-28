@@ -1,4 +1,28 @@
 import React, { useState } from 'react';
+import {
+  Badge,
+  Button,
+  Field,
+  Textarea,
+} from '@fluentui/react-components';
+
+interface PlanStep {
+  step_id: string;
+  title: string;
+  tool_name: string;
+  risk_level: string;
+  required_permissions: string[];
+  exact_side_effect: Record<string, unknown>;
+  expected_result: string;
+}
+
+interface PlanApprovalContract {
+  goal: string;
+  plan_id: string;
+  plan_revision: number;
+  expires_at: string;
+  steps: PlanStep[];
+}
 
 interface ApprovalRequest {
   approval_id: string;
@@ -7,7 +31,14 @@ interface ApprovalRequest {
   action_type: string;
   action_summary: string;
   risk_level: 'low' | 'medium' | 'high' | 'critical';
-  proposed_payload: any;
+  proposed_payload: Record<string, unknown> & {
+    approval_contract?: PlanApprovalContract;
+    steps?: PlanStep[];
+    goal?: string;
+    plan_id?: string;
+    plan_revision?: number;
+    expires_at?: string;
+  };
   requested_at: string;
 }
 
@@ -28,6 +59,23 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
       setIsSubmitting(false);
     }
   };
+  const plan =
+    request.proposed_payload.approval_contract ??
+    (Array.isArray(request.proposed_payload.steps)
+      ? {
+          goal: String(request.proposed_payload.goal ?? request.action_summary),
+          plan_id: String(request.proposed_payload.plan_id ?? request.thread_id),
+          plan_revision: Number(request.proposed_payload.plan_revision ?? 1),
+          expires_at: String(request.proposed_payload.expires_at ?? request.requested_at),
+          steps: request.proposed_payload.steps,
+        }
+      : null);
+  const badgeColor =
+    request.risk_level === 'critical' || request.risk_level === 'high'
+      ? 'danger'
+      : request.risk_level === 'medium'
+        ? 'warning'
+        : 'success';
 
   return (
     <div className="card">
@@ -36,9 +84,9 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
           <div className="card-title">{request.action_type}</div>
           <div className="card-subtitle">{new Date(request.requested_at).toLocaleString()}</div>
         </div>
-        <span className={`badge ${request.risk_level}`}>
+        <Badge appearance="filled" color={badgeColor} shape="rounded">
           {request.risk_level} Risk
-        </span>
+        </Badge>
       </div>
       
       <div className="card-body">
@@ -48,45 +96,91 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
         <div className="data-label">Customer ID</div>
         <div className="data-value">{request.customer_id}</div>
         
-        <div className="data-label">Payload</div>
-        <div className="payload-box">
-          {JSON.stringify(request.proposed_payload, null, 2)}
-        </div>
+        {plan ? (
+          <section className="plan-review" aria-label="Proposed execution plan">
+            <div className="plan-review-header">
+              <div>
+                <div className="data-label">Plan goal</div>
+                <p className="plan-goal">{plan.goal}</p>
+              </div>
+              <div className="plan-version">
+                Revision {plan.plan_revision}
+              </div>
+            </div>
+            <div className="plan-steps">
+              {plan.steps.map((step) => (
+                <article className="plan-step" key={step.step_id}>
+                  <div className="plan-step-title">
+                    <strong>{step.title}</strong>
+                    <code>{step.tool_name}</code>
+                  </div>
+                  <p>{step.expected_result}</p>
+                  <div className="plan-step-grid">
+                    <div>
+                      <span className="data-label">Permissions</span>
+                      <div className="permission-list">
+                        {step.required_permissions.map((permission) => (
+                          <code key={permission}>{permission}</code>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="data-label">Exact side effect</span>
+                      <dl>
+                        {Object.entries(step.exact_side_effect).map(([key, value]) => (
+                          <div key={key}>
+                            <dt>{key.replaceAll('_', ' ')}</dt>
+                            <dd>{String(value)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="data-label">Payload</div>
+            <div className="payload-box">
+              {JSON.stringify(request.proposed_payload, null, 2)}
+            </div>
+          </>
+        )}
       </div>
       
-      <div style={{ marginBottom: '1rem' }}>
-        <input 
-          type="text" 
-          placeholder="Reviewer comment (optional)" 
+      <div className="approval-comment">
+        <Field
+          label="Reviewer comment"
+          hint="Record why this plan is approved or rejected."
+        >
+        <Textarea
+          resize="vertical"
+          placeholder="Add a review note"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '0.5rem', 
-            borderRadius: '0.375rem',
-            border: '1px solid var(--panel-border)',
-            background: 'var(--bg-color)',
-            color: 'white',
-            outline: 'none'
-          }}
         />
+        </Field>
       </div>
       
       <div className="card-footer">
-        <button 
-          className="btn btn-danger" 
+        <Button
+          appearance="outline"
+          className="decision-button reject-button"
           onClick={() => handleDecision(false)}
           disabled={isSubmitting}
         >
           Reject
-        </button>
-        <button 
-          className="btn btn-primary" 
+        </Button>
+        <Button
+          appearance="primary"
+          className="decision-button"
           onClick={() => handleDecision(true)}
           disabled={isSubmitting}
         >
           Approve
-        </button>
+        </Button>
       </div>
     </div>
   );

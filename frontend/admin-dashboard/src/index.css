@@ -30,7 +30,7 @@
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-color);
   color: var(--text-main);
   line-height: 1.5;
@@ -111,7 +111,8 @@ h1 {
 .grid {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 70rem;
 }
 
 .card {
@@ -243,6 +244,146 @@ h1 {
   color: var(--text-muted);
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.plan-review {
+  margin-top: 0.5rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.plan-review-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: rgba(59, 130, 246, 0.08);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.plan-goal {
+  max-width: 68ch;
+  font-size: 0.875rem;
+}
+
+.plan-version {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.plan-steps {
+  display: grid;
+}
+
+.plan-step {
+  padding: 1rem;
+}
+
+.plan-step + .plan-step {
+  border-top: 1px solid var(--panel-border);
+}
+
+.plan-step-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.plan-step-title code,
+.permission-list code {
+  border: 1px solid var(--panel-border);
+  border-radius: 0.375rem;
+  background: rgba(15, 23, 42, 0.65);
+  padding: 0.2rem 0.45rem;
+  color: #bfdbfe;
+  font-size: 0.72rem;
+}
+
+.plan-step > p {
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.plan-step-grid {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.8fr) minmax(14rem, 1.2fr);
+  gap: 1.25rem;
+  margin-top: 0.9rem;
+}
+
+.permission-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.plan-step dl {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.plan-step dl div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.7fr) 1fr;
+  gap: 0.75rem;
+}
+
+.plan-step dt {
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.plan-step dd {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.approval-comment {
+  margin-bottom: 1rem;
+}
+
+.decision-button {
+  flex: 1;
+  min-height: 2.25rem;
+}
+
+.reject-button {
+  color: #fca5a5;
+  border-color: #b91c1c;
+}
+
+@media (max-width: 720px) {
+  .app-container {
+    min-height: 100dvh;
+    height: auto;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    padding: 1rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-review-header,
+  .plan-step-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .plan-step-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Modal */
