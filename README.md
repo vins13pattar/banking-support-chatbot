@@ -111,6 +111,11 @@ without completing the [production-readiness checklist](docs/production-readines
 - [Tool governance and failure policies](docs/tool-governance.md)
 - [Memory and retention design](docs/memory-retention.md)
 - [Evaluation methodology](docs/evaluation.md)
+- [Reliability SLOs and measurement contract](docs/operations/slos.md)
+- [Workflow-degradation runbook](docs/operations/runbooks/agent-workflow-degradation.md)
+- [Disaster-recovery design](docs/operations/disaster-recovery.md)
+- [Incident tabletop facilitator package](docs/operations/incident-tabletop.md)
+- [Security hardening option portfolio](docs/security-hardening/hardening.md)
 - [Threat model](banking-support-chatbot-threat-model.md)
 - [Production-readiness checklist](docs/production-readiness.md)
 - [Demo script and reviewer walkthrough](docs/demo-script.md)
@@ -126,7 +131,7 @@ The refreshed code graph contains 1,723 nodes and 2,609 edges. Its benchmark est
 
 | Classification | Current evidence |
 |---|---|
-| Implemented and locally tested | Bounded graph, schemas, governance, scoped approvals, idempotency/recovery, audit artifact, 100-scenario evaluation, UI builds/tests, Docker image build |
+| Implemented and locally tested | Bounded graph, schemas, governance, scoped approvals, idempotency/recovery, audit artifact, 100-scenario evaluation, 200-run reliability experiment, planner release/fallback controls, UI builds/tests, Docker image build |
 | Implemented but not externally validated | Optional OpenAI planner, LangSmith export, Postgres-backed Agent Server runtime |
 | Simulated | Identity, RBAC roles, banking core, card block, dispute, replacement, customer records |
 | Planned / required before production | Workforce/customer IdP, server-side RBAC, secrets manager, provider contracts, encryption/KMS, rate limits/WAF, regulated-data controls, SLOs/on-call, hosted load/penetration/accessibility testing |
@@ -139,6 +144,7 @@ backend/src/services/planner.py            deterministic and optional model plan
 backend/src/tools/governed_registry.py     capability registry and policy enforcement
 backend/src/services/operation_ledger.py   durable idempotency and recovery
 backend/src/evaluation/                    executable metrics and gates
+backend/src/reliability/                   concurrent load and recovery gates
 backend/evaluations/                       versioned dataset and reports
 frontend/customer-chat/                    customer approval experience
 frontend/admin-dashboard/                  operations approval experience

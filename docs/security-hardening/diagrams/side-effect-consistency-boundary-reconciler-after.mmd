@@ -1,0 +1,8 @@
+flowchart LR
+  G["LangGraph runtime"] --> L["Managed ledger + outbox"]
+  W["Reconciliation worker"] --> L
+  W --> P["Bank provider status API"]
+  P --> W
+  W --> Q["Maker-checker recovery queue"]
+  O["Operations console"] --> Q
+  O --> L

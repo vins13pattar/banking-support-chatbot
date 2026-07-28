@@ -1,0 +1,7 @@
+flowchart LR
+  G["LangGraph planning boundary"] --> W["Durable workflow platform"]
+  W --> L["Workflow history and operation ledger"]
+  W --> P["Bank provider adapters"]
+  P --> W
+  W --> Q["Human recovery task"]
+  O["Operations console"] --> Q

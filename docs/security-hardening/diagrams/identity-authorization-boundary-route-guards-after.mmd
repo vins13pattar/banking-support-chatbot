@@ -1,0 +1,10 @@
+flowchart LR
+  U["Customer browser"] --> API["Public FastAPI routes"]
+  A["Admin browser"] --> API
+  IDP["Customer + workforce IdPs"] --> V["JWT validation and route guards"]
+  API --> V
+  V --> G["Public LangGraph API"]
+  U --> G
+  A --> G
+  G --> P["Graph policy and approval checks"]
+  P --> T["Banking tool capability"]

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Deterministic planner release profiles with prompt fingerprints, stable canary routing, and
+  immediate credential-free fallback on bounded provider failures.
+- A concurrent 200-run reliability experiment covering timeout recovery, response loss after an
+  effect, approval-interrupt restart, and duplicate replay.
+- Proposed SLOs, a degradation runbook, disaster-recovery design, and incident-tabletop package.
+- A source-backed security hardening portfolio comparing identity/authorization and provider
+  consistency boundaries without prematurely selecting a production architecture.
+
+### Changed
+
+- CI now runs the concurrent reliability smoke gate and type-checks its implementation.
+- Production-readiness evidence distinguishes locally complete controls from hosted/provider gates.
+
 ## [0.2.0] - 2026-07-28
 
 ### Added

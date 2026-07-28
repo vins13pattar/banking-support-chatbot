@@ -1,0 +1,9 @@
+flowchart LR
+  U["Customer browser"] --> GW["TLS/WAF/API gateway"]
+  A["Admin browser"] --> GW
+  IDP["Customer + workforce IdPs"] --> BFF["Authenticated API/BFF"]
+  GW --> BFF
+  BFF --> AZ["Owned subject, tenant, role, step-up checks"]
+  AZ --> G["Private LangGraph API"]
+  G --> P["Graph policy and scoped approval checks"]
+  P --> T["Private banking tool capability"]

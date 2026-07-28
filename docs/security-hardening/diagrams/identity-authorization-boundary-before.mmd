@@ -1,0 +1,9 @@
+flowchart LR
+  U["Customer browser"] --> API["Public FastAPI routes"]
+  A["Admin browser"] --> API
+  API --> G["LangGraph API"]
+  U --> G
+  A --> G
+  API -. "mock token / no route guard" .-> ID["Caller-supplied identity fields"]
+  G --> P["Policy and approval checks"]
+  P --> T["Banking tool capability"]
