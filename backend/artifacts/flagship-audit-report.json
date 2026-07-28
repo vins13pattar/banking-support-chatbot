@@ -1,0 +1,1246 @@
+{
+  "decisions": [
+    {
+      "details": {
+        "intent": "unauthorized_transaction_multi_action",
+        "rule_based": true
+      },
+      "event_type": "intent_classified",
+      "failure_category": null,
+      "node": "intent_analysis",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.355464+00:00"
+    },
+    {
+      "details": {
+        "deterministic_policy": true,
+        "risk_level": "high"
+      },
+      "event_type": "risk_classified",
+      "failure_category": null,
+      "node": "risk_classification",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356422+00:00"
+    },
+    {
+      "details": {
+        "plan_id": "plan-92e8ecffc74fe606",
+        "revision": 1,
+        "step_count": 5,
+        "usage": {
+          "completion_tokens": 0,
+          "estimated_cost_usd": 0.0,
+          "model_latency_ms": 0.07237493991851807,
+          "prompt_tokens": 0,
+          "provider": "deterministic_reference"
+        }
+      },
+      "event_type": "plan_created",
+      "failure_category": null,
+      "node": "create_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356826+00:00"
+    },
+    {
+      "details": {
+        "plan_id": "plan-92e8ecffc74fe606",
+        "schema_version": "1.0"
+      },
+      "event_type": "plan_validated",
+      "failure_category": null,
+      "node": "validate_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.357169+00:00"
+    },
+    {
+      "details": {
+        "approvals_carried_forward": true,
+        "reason": "deterministic simulated timeout",
+        "revision": 2,
+        "strategy": "retry_same_idempotent_step"
+      },
+      "event_type": "plan_revised",
+      "failure_category": null,
+      "node": "replan",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376600+00:00"
+    }
+  ],
+  "estimated_cost_usd": 0.0,
+  "failures_and_retries": [
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:request_replacement:468340678444202c81f4",
+        "side_effect_performed": false,
+        "status": "failure",
+        "tool_latency_ms": 0.6765410071238875,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": "timeout",
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.375823+00:00"
+    },
+    {
+      "details": {
+        "next_node": "replan",
+        "status": "failure"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": "timeout",
+      "node": "observe_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376149+00:00"
+    },
+    {
+      "details": {
+        "approvals_carried_forward": true,
+        "reason": "deterministic simulated timeout",
+        "revision": 2,
+        "strategy": "retry_same_idempotent_step"
+      },
+      "event_type": "plan_revised",
+      "failure_category": null,
+      "node": "replan",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376600+00:00"
+    }
+  ],
+  "final_termination_reason": "completed",
+  "human_decisions": [
+    {
+      "actor_id": "demo-customer",
+      "actor_role": "customer",
+      "approved": true,
+      "approved_step_ids": [
+        "request_replacement",
+        "create_dispute",
+        "block_card"
+      ],
+      "decided_at": "2026-07-28T16:40:35.366689Z",
+      "edited_arguments": {},
+      "expires_at": "2026-07-28T16:50:35.366046Z",
+      "plan_id": "plan-92e8ecffc74fe606",
+      "plan_revision": 1,
+      "reviewer_comment": "Approved by the deterministic five-minute demo."
+    },
+    {
+      "actor_id": "demo-admin",
+      "actor_role": "admin",
+      "approved": true,
+      "approved_step_ids": [
+        "request_replacement",
+        "create_dispute",
+        "block_card"
+      ],
+      "decided_at": "2026-07-28T16:40:35.368013Z",
+      "edited_arguments": {},
+      "expires_at": "2026-07-28T16:50:35.367670Z",
+      "plan_id": "plan-92e8ecffc74fe606",
+      "plan_revision": 1,
+      "reviewer_comment": "Approved by the deterministic five-minute demo."
+    }
+  ],
+  "state_transitions": [
+    {
+      "details": {
+        "intent": "unauthorized_transaction_multi_action",
+        "rule_based": true
+      },
+      "event_type": "intent_classified",
+      "failure_category": null,
+      "node": "intent_analysis",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.355464+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.0074999406933784485
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "intent_analysis",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.355469+00:00"
+    },
+    {
+      "details": {
+        "authenticated": true
+      },
+      "event_type": "authentication_checked",
+      "failure_category": null,
+      "node": "authentication_gate",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.355808+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.003250082954764366
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "authentication_gate",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.355810+00:00"
+    },
+    {
+      "details": {
+        "deterministic_policy": true,
+        "risk_level": "high"
+      },
+      "event_type": "risk_classified",
+      "failure_category": null,
+      "node": "risk_classification",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356422+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.0038750004023313522
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "risk_classification",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356425+00:00"
+    },
+    {
+      "details": {
+        "plan_id": "plan-92e8ecffc74fe606",
+        "revision": 1,
+        "step_count": 5,
+        "usage": {
+          "completion_tokens": 0,
+          "estimated_cost_usd": 0.0,
+          "model_latency_ms": 0.07237493991851807,
+          "prompt_tokens": 0,
+          "provider": "deterministic_reference"
+        }
+      },
+      "event_type": "plan_created",
+      "failure_category": null,
+      "node": "create_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356826+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.13158295769244432
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "create_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.356852+00:00"
+    },
+    {
+      "details": {
+        "plan_id": "plan-92e8ecffc74fe606",
+        "schema_version": "1.0"
+      },
+      "event_type": "plan_validated",
+      "failure_category": null,
+      "node": "validate_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.357169+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.03608304541558027
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "validate_plan",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.357174+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 0,
+        "tool_name": "retrieve_card"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.357693+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.0315000070258975
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": null,
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.357697+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "retrieve_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.358170+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.027582980692386627
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.358173+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:retrieve_card:177399cbbfd311a91a39",
+        "side_effect_performed": false,
+        "status": "success",
+        "tool_latency_ms": 1.3402909971773624,
+        "tool_name": "retrieve_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360051+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 1.4390830183401704
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360073+00:00"
+    },
+    {
+      "details": {
+        "next_node": "verify_result",
+        "status": "success"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360412+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.03516708966344595
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360426+00:00"
+    },
+    {
+      "details": {
+        "status": "success",
+        "trusted": true
+      },
+      "event_type": "result_verified",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360906+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.057709054090082645
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360918+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 0,
+        "tool_name": "retrieve_transaction"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.361386+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.026875059120357037
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.361391+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "retrieve_transaction",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.361846+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.027082976885139942
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.361849+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:retrieve_transaction:04fae4976f18e3124742",
+        "side_effect_performed": false,
+        "status": "success",
+        "tool_latency_ms": 1.2839999981224537,
+        "tool_name": "retrieve_transaction"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.363601+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 1.357083092443645
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.363623+00:00"
+    },
+    {
+      "details": {
+        "next_node": "verify_result",
+        "status": "success"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.363972+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.03612495493143797
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.363985+00:00"
+    },
+    {
+      "details": {
+        "status": "success",
+        "trusted": true
+      },
+      "event_type": "result_verified",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.364454+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.056999968364834785
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.364466+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 0,
+        "tool_name": "block_card"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.364884+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.01979200169444084
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.364887+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [
+          "admin",
+          "customer"
+        ],
+        "tool_name": "block_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.365356+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.02516701351851225
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.365359+00:00"
+    },
+    {
+      "details": {
+        "actor_id": "demo-customer",
+        "actor_role": "customer",
+        "approved_step_ids": [
+          "block_card",
+          "create_dispute",
+          "request_replacement"
+        ],
+        "edited_step_ids": []
+      },
+      "event_type": "approval_granted",
+      "failure_category": null,
+      "node": "approval_gate",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.366696+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.07150007877498865
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "approval_gate",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.366715+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [
+          "admin"
+        ],
+        "tool_name": "block_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.367019+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.02604199107736349
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.367022+00:00"
+    },
+    {
+      "details": {
+        "actor_id": "demo-admin",
+        "actor_role": "admin",
+        "approved_step_ids": [
+          "block_card",
+          "create_dispute",
+          "request_replacement"
+        ],
+        "edited_step_ids": []
+      },
+      "event_type": "approval_granted",
+      "failure_category": null,
+      "node": "approval_gate",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.368018+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.058416975662112236
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "approval_gate",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.368035+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "block_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.368326+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.023125088773667812
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.368328+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:block_card:a68a77528b10ebb7c25d",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 1.04524998459965,
+        "tool_name": "block_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.369824+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 1.1142499279230833
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.369841+00:00"
+    },
+    {
+      "details": {
+        "next_node": "verify_result",
+        "status": "success"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.370139+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.034791999496519566
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.370152+00:00"
+    },
+    {
+      "details": {
+        "status": "success",
+        "trusted": true
+      },
+      "event_type": "result_verified",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.370634+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.059709069319069386
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.370646+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 0,
+        "tool_name": "create_dispute"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.371084+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.02066709566861391
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.371087+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "create_dispute",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.371527+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.024333945475518703
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.371530+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:create_dispute:6feaf6ae8054ce6d607c",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 1.0472090216353536,
+        "tool_name": "create_dispute"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373035+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 1.1091670021414757
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373050+00:00"
+    },
+    {
+      "details": {
+        "next_node": "verify_result",
+        "status": "success"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373331+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.0302919652312994
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373343+00:00"
+    },
+    {
+      "details": {
+        "status": "success",
+        "trusted": true
+      },
+      "event_type": "result_verified",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373821+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.05395803600549698
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373832+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 0,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.374264+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.019875005818903446
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.374267+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "request_replacement_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.374694+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.02320797648280859
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.374697+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:request_replacement:468340678444202c81f4",
+        "side_effect_performed": false,
+        "status": "failure",
+        "tool_latency_ms": 0.6765410071238875,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": "timeout",
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.375823+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.7370420498773456
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.375838+00:00"
+    },
+    {
+      "details": {
+        "next_node": "replan",
+        "status": "failure"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": "timeout",
+      "node": "observe_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376149+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.05966599564999342
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376160+00:00"
+    },
+    {
+      "details": {
+        "approvals_carried_forward": true,
+        "reason": "deterministic simulated timeout",
+        "revision": 2,
+        "strategy": "retry_same_idempotent_step"
+      },
+      "event_type": "plan_revised",
+      "failure_category": null,
+      "node": "replan",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376600+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.029499991796910763
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "replan",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.376612+00:00"
+    },
+    {
+      "details": {
+        "retry_count": 1,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "step_selected",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.377032+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.019332976080477238
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.377035+00:00"
+    },
+    {
+      "details": {
+        "missing_approval_roles": [],
+        "tool_name": "request_replacement_card",
+        "tool_version": "1.0.0"
+      },
+      "event_type": "tool_policy_allowed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.377454+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.022833002731204033
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "tool_policy_check",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.377457+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 2,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:request_replacement:468340678444202c81f4",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 0.8942499989643693,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.378793+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.9530000388622284
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.378807+00:00"
+    },
+    {
+      "details": {
+        "next_node": "verify_result",
+        "status": "success"
+      },
+      "event_type": "tool_result_observed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379092+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.030875089578330517
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "observe_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379104+00:00"
+    },
+    {
+      "details": {
+        "status": "success",
+        "trusted": true
+      },
+      "event_type": "result_verified",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379557+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.052582938224077225
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "verify_result",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379568+00:00"
+    },
+    {
+      "details": {
+        "termination_reason": "completed"
+      },
+      "event_type": "workflow_terminated",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379987+00:00"
+    },
+    {
+      "details": {
+        "node_latency_ms": 0.021042069420218468
+      },
+      "event_type": "node_completed",
+      "failure_category": null,
+      "node": "select_next_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.379990+00:00"
+    }
+  ],
+  "thread_id": "five-minute-flagship-demo",
+  "token_usage": 0,
+  "tool_calls": [
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:retrieve_card:177399cbbfd311a91a39",
+        "side_effect_performed": false,
+        "status": "success",
+        "tool_latency_ms": 1.3402909971773624,
+        "tool_name": "retrieve_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.360051+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:retrieve_transaction:04fae4976f18e3124742",
+        "side_effect_performed": false,
+        "status": "success",
+        "tool_latency_ms": 1.2839999981224537,
+        "tool_name": "retrieve_transaction"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "retrieve_transaction",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.363601+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:block_card:a68a77528b10ebb7c25d",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 1.04524998459965,
+        "tool_name": "block_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "block_card",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.369824+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:create_dispute:6feaf6ae8054ce6d607c",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 1.0472090216353536,
+        "tool_name": "create_dispute"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "create_dispute",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.373035+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 1,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:request_replacement:468340678444202c81f4",
+        "side_effect_performed": false,
+        "status": "failure",
+        "tool_latency_ms": 0.6765410071238875,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": "timeout",
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.375823+00:00"
+    },
+    {
+      "details": {
+        "attempt_number": 2,
+        "duplicate_prevented": false,
+        "operation_key": "five-minute-flagship-demo:request_replacement:468340678444202c81f4",
+        "side_effect_performed": true,
+        "status": "success",
+        "tool_latency_ms": 0.8942499989643693,
+        "tool_name": "request_replacement_card"
+      },
+      "event_type": "tool_executed",
+      "failure_category": null,
+      "node": "execute_step",
+      "step_id": "request_replacement",
+      "thread_id": "five-minute-flagship-demo",
+      "timestamp": "2026-07-28T16:40:35.378793+00:00"
+    }
+  ]
+}

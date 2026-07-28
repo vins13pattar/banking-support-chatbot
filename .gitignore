@@ -44,6 +44,15 @@ backend/migrations/versions/*.pyc
 # LangGraph
 .langgraph/
 backend/.langgraph_api/
+backend/.runtime/
+backend/evaluations/reports/smoke.json
+backend/evaluations/reports/smoke.md
 
 # Playwright MCP browser-test artifacts
 .playwright-mcp/
+
+# Graphify keeps transient extraction/cache state beside the reviewable graph artifacts.
+graphify-out/.graphify*
+graphify-out/cache/
+graphify-out/20*/
+graphify-out/manifest.json
