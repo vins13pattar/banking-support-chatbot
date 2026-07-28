@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from src.schemas.planning import (
     ApprovalRequirement,
@@ -24,6 +24,35 @@ class PlannerError(RuntimeError):
 class PlannerProvider(Protocol):
     async def create_plan(self, context: dict[str, Any]) -> tuple[ExecutionPlan, dict[str, Any]]:
         """Return a validated plan plus measured model-usage metadata."""
+
+
+PLANNER_POLICY_VERSION = "2026-07-28.1"
+PLANNER_SYSTEM_PROMPT = (
+    "Create a bounded banking-support execution plan. Use only the tool names and permission "
+    "metadata in the supplied context. Authentication, policy, approval, and execution are "
+    "deterministic controls you cannot override."
+)
+
+
+@dataclass(frozen=True)
+class PlannerReleaseProfile:
+    """Immutable identity for a planner prompt and its release policy."""
+
+    policy_version: str = PLANNER_POLICY_VERSION
+    system_prompt: str = PLANNER_SYSTEM_PROMPT
+
+    @property
+    def prompt_sha256(self) -> str:
+        return hashlib.sha256(self.system_prompt.encode()).hexdigest()
+
+    def metadata(self) -> dict[str, str]:
+        return {
+            "planner_policy_version": self.policy_version,
+            "prompt_sha256": self.prompt_sha256,
+        }
+
+
+DEFAULT_PLANNER_RELEASE = PlannerReleaseProfile()
 
 
 def _operation_key(thread_id: str, step_id: str) -> str:
@@ -135,10 +164,59 @@ class DeterministicReferencePlanner:
             raise PlannerError(f"unsupported reference intent: {intent}")
         return self._flagship_plan(context), {
             "provider": "deterministic_reference",
+            **DEFAULT_PLANNER_RELEASE.metadata(),
+            "release_lane": "stable",
+            "fallback_used": False,
             "prompt_tokens": 0,
             "completion_tokens": 0,
             "estimated_cost_usd": 0.0,
         }
+
+
+@dataclass(frozen=True)
+class CanaryPlanner:
+    """Route a stable percentage of thread IDs to a candidate planner."""
+
+    stable: PlannerProvider
+    candidate: PlannerProvider
+    candidate_percent: int = 0
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.candidate_percent <= 100:
+            raise ValueError("candidate_percent must be between 0 and 100")
+
+    def _release_lane(self, thread_id: str) -> str:
+        bucket = int(hashlib.sha256(thread_id.encode()).hexdigest()[:8], 16) % 100
+        return "candidate" if bucket < self.candidate_percent else "stable"
+
+    async def create_plan(self, context: dict[str, Any]) -> tuple[ExecutionPlan, dict[str, Any]]:
+        lane = self._release_lane(str(context.get("thread_id", "")))
+        provider = self.candidate if lane == "candidate" else self.stable
+        plan, usage = await provider.create_plan(context)
+        return ExecutionPlan.model_validate(plan), {**usage, "release_lane": lane}
+
+
+@dataclass(frozen=True)
+class FallbackPlanner:
+    """Immediately fall back to a deterministic planner on bounded provider failures."""
+
+    primary: PlannerProvider
+    fallback: PlannerProvider = field(default_factory=DeterministicReferencePlanner)
+
+    async def create_plan(self, context: dict[str, Any]) -> tuple[ExecutionPlan, dict[str, Any]]:
+        try:
+            plan, usage = await self.primary.create_plan(context)
+            return ExecutionPlan.model_validate(plan), {
+                **usage,
+                "fallback_used": False,
+            }
+        except (PlannerError, ValidationError, TimeoutError) as exc:
+            plan, usage = await self.fallback.create_plan(context)
+            return ExecutionPlan.model_validate(plan), {
+                **usage,
+                "fallback_used": True,
+                "fallback_reason": type(exc).__name__,
+            }
 
 
 @dataclass(frozen=True)
@@ -147,6 +225,7 @@ class OpenAIStructuredPlanner:
 
     model: str = "gpt-4o-mini"
     api_key: str | None = None
+    release_profile: PlannerReleaseProfile = field(default_factory=PlannerReleaseProfile)
 
     async def create_plan(self, context: dict[str, Any]) -> tuple[ExecutionPlan, dict[str, Any]]:
         if not self.api_key:
@@ -158,13 +237,7 @@ class OpenAIStructuredPlanner:
         structured = model.with_structured_output(ExecutionPlan, include_raw=True)
         response = await structured.ainvoke(
             [
-                SystemMessage(
-                    content=(
-                        "Create a bounded banking-support execution plan. Use only the tool names "
-                        "and permission metadata in the supplied context. Authentication, policy, "
-                        "approval, and execution are deterministic controls you cannot override."
-                    )
-                ),
+                SystemMessage(content=self.release_profile.system_prompt),
                 HumanMessage(content=str(context)),
             ]
         )
@@ -174,6 +247,8 @@ class OpenAIStructuredPlanner:
         usage = getattr(response.get("raw"), "usage_metadata", None) or {}
         return plan, {
             "provider": "openai",
+            "model": self.model,
+            **self.release_profile.metadata(),
             "prompt_tokens": int(usage.get("input_tokens", 0)),
             "completion_tokens": int(usage.get("output_tokens", 0)),
             "estimated_cost_usd": 0.0,

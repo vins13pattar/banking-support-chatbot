@@ -33,6 +33,7 @@ jobs:
           src/tools/governed_registry.py
           src/graphs/flagship_graph.py
           src/evaluation
+          src/reliability
       - run: pytest -q
       - run: pip-audit
 
@@ -86,6 +87,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: python scripts/generate_evaluation_dataset.py
       - run: python -m src.evaluation.run
+      - run: python -m src.reliability.run --runs 25 --concurrency 5 --output evaluations/reports/reliability-smoke.md
 
   docker:
     runs-on: ubuntu-latest
