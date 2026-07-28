@@ -1,7 +1,8 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "banking_support": "./src/graphs/main_graph.py:graph"
+    "banking_support": "./src/graphs/main_graph.py:graph",
+    "flagship_support": "./src/graphs/flagship_graph.py:flagship_graph"
   },
   "env": "../.env"
 }
