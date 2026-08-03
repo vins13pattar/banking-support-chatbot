@@ -87,6 +87,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Generate isolated build credentials
         run: |
+          touch .env
           echo "APP_POSTGRES_USER=ci_app" >> "$GITHUB_ENV"
           echo "APP_POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
           echo "LANGGRAPH_POSTGRES_USER=ci_graph" >> "$GITHUB_ENV"
