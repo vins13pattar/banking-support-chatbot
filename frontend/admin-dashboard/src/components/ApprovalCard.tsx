@@ -117,11 +117,11 @@ const ApprovalCard: React.FC<Props> = ({ request, onClaim, onDecision }) => {
           {request.risk_level} Risk
         </Badge>
       </div>
-      
+
       <div className="card-body">
         <div className="data-label">Summary</div>
         <div className="data-value">{request.action_summary}</div>
-        
+
         <div className="data-label">Customer ID</div>
         <div className="data-value">{request.customer_id}</div>
 
@@ -129,7 +129,7 @@ const ApprovalCard: React.FC<Props> = ({ request, onClaim, onDecision }) => {
         <div className="data-value">
           {request.assigned_reviewer || `Unassigned · ${request.queue_name}`}
         </div>
-        
+
         {plan ? (
           <section className="plan-review" aria-label="Proposed execution plan">
             <div className="plan-review-header">
@@ -183,7 +183,7 @@ const ApprovalCard: React.FC<Props> = ({ request, onClaim, onDecision }) => {
           </>
         )}
       </div>
-      
+
       <div className="approval-comment">
         <Field label="Decision reason" required>
           <select
@@ -230,7 +230,7 @@ const ApprovalCard: React.FC<Props> = ({ request, onClaim, onDecision }) => {
         />
         </Field>
       </div>
-      
+
       <div className="card-footer">
         {!request.is_assigned_to_current_reviewer ? (
           <Button
