@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import TicketDetailModal from '../components/TicketDetailModal';
+import { authenticatedFetch } from '../lib/authenticatedFetch';
 
 const API_URL = import.meta.env.VITE_SUPPORT_API_URL || 'http://localhost:8000/api/v1';
 
@@ -24,7 +25,8 @@ const Tickets = () => {
   useEffect(() => {
     const fetchTickets = async () => {
       try {
-        const res = await fetch(`${API_URL}/tickets`);
+        const res = await authenticatedFetch(`${API_URL}/tickets`);
+        if (!res.ok) throw new Error(`Ticket request failed (${res.status})`);
         const data = await res.json();
         setTickets(data.tickets || []);
       } catch (error) {

@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+li[data-sonner-toast][data-type="error"],
+li[data-sonner-toast][data-type="error"] * {
+  color: #991b1b !important;
+}
+
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:is(.dark *));

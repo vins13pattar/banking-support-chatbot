@@ -313,6 +313,11 @@ export function Thread() {
               <div>
                 {(!chatHistoryOpen || !isLargeScreen) && (
                   <Button
+                    aria-label={
+                      chatHistoryOpen
+                        ? "Close thread history"
+                        : "Open thread history"
+                    }
                     className="hover:bg-gray-100"
                     variant="ghost"
                     onClick={() => setChatHistoryOpen((p) => !p)}
@@ -336,6 +341,11 @@ export function Thread() {
                 <div className="absolute left-0 z-10">
                   {(!chatHistoryOpen || !isLargeScreen) && (
                     <Button
+                      aria-label={
+                        chatHistoryOpen
+                          ? "Close thread history"
+                          : "Open thread history"
+                      }
                       className="hover:bg-gray-100"
                       variant="ghost"
                       onClick={() => setChatHistoryOpen((p) => !p)}
@@ -463,6 +473,7 @@ export function Thread() {
                         onRemove={removeBlock}
                       />
                       <textarea
+                        aria-label="Message"
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onPaste={handlePaste}
@@ -550,6 +561,7 @@ export function Thread() {
             <div className="grid grid-cols-[1fr_auto] border-b p-4">
               <ArtifactTitle className="truncate overflow-hidden" />
               <button
+                aria-label="Close artifact"
                 onClick={closeArtifact}
                 className="cursor-pointer"
               >

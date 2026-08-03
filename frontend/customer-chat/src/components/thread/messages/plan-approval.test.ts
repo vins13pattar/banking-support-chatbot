@@ -13,6 +13,7 @@ describe("isPlanApprovalPayload", () => {
         goal: "Block the card",
         risk_level: "high",
         expires_at: "2026-07-28T10:15:00Z",
+        approval_token: "signed-approval-token",
         steps: [],
       }),
     ).toBe(true);

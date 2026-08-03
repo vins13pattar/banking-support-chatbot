@@ -24,7 +24,7 @@ interface PlanApprovalContract {
   steps: PlanStep[];
 }
 
-interface ApprovalRequest {
+export interface ApprovalRequest {
   approval_id: string;
   thread_id: string;
   customer_id: string;
@@ -40,21 +40,47 @@ interface ApprovalRequest {
     expires_at?: string;
   };
   requested_at: string;
+  queue_name: string;
+  assigned_reviewer: string;
+  is_assigned_to_current_reviewer: boolean;
 }
 
 interface Props {
   request: ApprovalRequest;
-  onDecision: (threadId: string, approved: boolean, comment: string) => Promise<void>;
+  onClaim: (threadId: string) => Promise<void>;
+  onDecision: (
+    threadId: string,
+    approved: boolean,
+    comment: string,
+    reasonCode: string,
+    escalationQueue?: string,
+  ) => Promise<void>;
 }
 
-const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
+const ApprovalCard: React.FC<Props> = ({ request, onClaim, onDecision }) => {
   const [comment, setComment] = useState('');
+  const [reasonCode, setReasonCode] = useState('');
+  const [escalationQueue, setEscalationQueue] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleDecision = async (approved: boolean) => {
     setIsSubmitting(true);
     try {
-      await onDecision(request.thread_id, approved, comment);
+      await onDecision(
+        request.thread_id,
+        approved,
+        comment,
+        reasonCode,
+        reasonCode === 'specialist_review_required' ? escalationQueue : undefined,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  const handleClaim = async () => {
+    setIsSubmitting(true);
+    try {
+      await onClaim(request.thread_id);
     } finally {
       setIsSubmitting(false);
     }
@@ -76,6 +102,9 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
       : request.risk_level === 'medium'
         ? 'warning'
         : 'success';
+  const approvalReason =
+    reasonCode === 'customer_request_verified' || reasonCode === 'policy_exception_approved';
+  const rejectionReason = Boolean(reasonCode) && !approvalReason;
 
   return (
     <div className="card">
@@ -95,6 +124,11 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
         
         <div className="data-label">Customer ID</div>
         <div className="data-value">{request.customer_id}</div>
+
+        <div className="data-label">Queue owner</div>
+        <div className="data-value">
+          {request.assigned_reviewer || `Unassigned · ${request.queue_name}`}
+        </div>
         
         {plan ? (
           <section className="plan-review" aria-label="Proposed execution plan">
@@ -151,11 +185,44 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
       </div>
       
       <div className="approval-comment">
+        <Field label="Decision reason" required>
+          <select
+            aria-label="Decision reason"
+            value={reasonCode}
+            onChange={(event) => setReasonCode(event.target.value)}
+          >
+            <option value="">Select a reason</option>
+            <option value="customer_request_verified">Customer request verified</option>
+            <option value="policy_exception_approved">Policy exception approved</option>
+            <option value="fraud_risk_confirmed">Fraud risk confirmed</option>
+            <option value="insufficient_evidence">Insufficient evidence</option>
+            <option value="policy_exception_denied">Policy exception denied</option>
+            <option value="customer_request_unverified">Customer request unverified</option>
+            <option value="specialist_review_required">Specialist review required</option>
+          </select>
+        </Field>
+        {reasonCode === 'specialist_review_required' ? (
+          <Field label="Escalation queue" required>
+            <select
+              aria-label="Escalation queue"
+              value={escalationQueue}
+              onChange={(event) => setEscalationQueue(event.target.value)}
+            >
+              <option value="">Select a queue</option>
+              <option value="fraud_operations">Fraud operations</option>
+              <option value="disputes">Disputes</option>
+              <option value="security">Security</option>
+              <option value="customer_support">Customer support</option>
+            </select>
+          </Field>
+        ) : null}
         <Field
           label="Reviewer comment"
+          required
           hint="Record why this plan is approved or rejected."
         >
         <Textarea
+          aria-label="Reviewer comment"
           resize="vertical"
           placeholder="Add a review note"
           value={comment}
@@ -165,11 +232,27 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
       </div>
       
       <div className="card-footer">
+        {!request.is_assigned_to_current_reviewer ? (
+          <Button
+            appearance="secondary"
+            className="decision-button"
+            onClick={handleClaim}
+            disabled={isSubmitting || Boolean(request.assigned_reviewer)}
+          >
+            {request.assigned_reviewer ? 'Claimed by another reviewer' : 'Claim review'}
+          </Button>
+        ) : null}
         <Button
           appearance="outline"
           className="decision-button reject-button"
           onClick={() => handleDecision(false)}
-          disabled={isSubmitting}
+          disabled={
+            isSubmitting ||
+            !request.is_assigned_to_current_reviewer ||
+            !rejectionReason ||
+            !comment.trim() ||
+            (reasonCode === 'specialist_review_required' && !escalationQueue)
+          }
         >
           Reject
         </Button>
@@ -177,7 +260,12 @@ const ApprovalCard: React.FC<Props> = ({ request, onDecision }) => {
           appearance="primary"
           className="decision-button"
           onClick={() => handleDecision(true)}
-          disabled={isSubmitting}
+          disabled={
+            isSubmitting ||
+            !request.is_assigned_to_current_reviewer ||
+            !approvalReason ||
+            !comment.trim()
+          }
         >
           Approve
         </Button>

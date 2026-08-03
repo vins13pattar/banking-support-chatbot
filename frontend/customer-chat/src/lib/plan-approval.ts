@@ -16,6 +16,7 @@ export interface PlanApprovalPayload {
   goal: string;
   risk_level: string;
   expires_at: string;
+  approval_token: string;
   steps: PlanApprovalStep[];
 }
 
@@ -29,6 +30,7 @@ export function isPlanApprovalPayload(
     (candidate.actor_role === "customer" || candidate.actor_role === "admin") &&
     typeof candidate.plan_id === "string" &&
     typeof candidate.plan_revision === "number" &&
+    typeof candidate.approval_token === "string" &&
     Array.isArray(candidate.steps)
   );
 }

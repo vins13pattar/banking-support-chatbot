@@ -5,7 +5,11 @@ import { initApiPassthrough } from "langgraph-nextjs-api-passthrough";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS, runtime } =
   initApiPassthrough({
-    apiUrl: process.env.LANGGRAPH_API_URL ?? "remove-me", // default, if not defined it will attempt to read process.env.LANGGRAPH_API_URL
-    apiKey: process.env.LANGSMITH_API_KEY ?? "remove-me", // default, if not defined it will attempt to read process.env.LANGSMITH_API_KEY
-    runtime: "edge", // default
+    // The server-side route targets the authenticated BFF, never LangGraph
+    // directly. The passthrough preserves the browser Authorization header;
+    // the BFF verifies it and replaces it with private service identity.
+    apiUrl: process.env.SUPPORT_BFF_AGENT_URL ?? "remove-me",
+    apiKey: "",
+    runtime: "edge",
+    disableWarningLog: true,
   });

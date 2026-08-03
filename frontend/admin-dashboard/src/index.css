@@ -85,8 +85,8 @@ body {
 
 .nav-item.active {
   background-color: rgba(59, 130, 246, 0.1);
-  color: var(--primary);
-  border-right: 3px solid var(--primary);
+  color: #93c5fd;
+  border-right: 3px solid #60a5fa;
 }
 
 .main-content {
@@ -344,7 +344,24 @@ h1 {
 }
 
 .approval-comment {
+  display: grid;
+  gap: 0.9rem;
   margin-bottom: 1rem;
+}
+
+.approval-comment select {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.35rem;
+  background: var(--bg-color);
+  color: var(--text-main);
+  padding: 0.45rem 0.6rem;
+}
+
+.approval-comment select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .decision-button {
@@ -359,11 +376,33 @@ h1 {
 
 @media (max-width: 720px) {
   .app-container {
+    flex-direction: column;
     min-height: 100dvh;
     height: auto;
   }
 
   .sidebar {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .sidebar-header {
+    padding: 0.85rem 1rem;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    padding: 0;
+  }
+
+  .sidebar-nav .nav-item {
+    flex: 1;
+    justify-content: center;
+    padding: 0.75rem;
+  }
+
+  .sidebar > div:last-child {
     display: none;
   }
 
@@ -383,6 +422,10 @@ h1 {
 
   .plan-step-grid {
     grid-template-columns: 1fr;
+  }
+
+  .card-footer {
+    flex-direction: column;
   }
 }
 

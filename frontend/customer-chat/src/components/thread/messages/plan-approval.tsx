@@ -53,17 +53,12 @@ export function PlanApprovalView({
           command: {
             resume: {
               approved,
-              actor_id:
-                approval.actor_role === "customer"
-                  ? "demo-customer"
-                  : "demo-admin",
-              actor_role: approval.actor_role,
               plan_id: approval.plan_id,
               plan_revision: approval.plan_revision,
               approved_step_ids: approved ? [...selected] : [],
               edited_arguments: {},
               reviewer_comment: comment,
-              expires_at: approval.expires_at,
+              approval_token: approval.approval_token,
             },
           },
         },
