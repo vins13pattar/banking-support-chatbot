@@ -16,6 +16,17 @@ async def action_executor_node(state: dict) -> dict:
     action_type = proposed_action.get("action_type")
     payload = proposed_action.get("payload", {})
 
+    # Establish durable intent before any side effect. If audit storage is
+    # unavailable, log_audit_event raises and execution stops here.
+    log_audit_event(
+        thread_id=state.get("thread_id"),
+        actor_type="system",
+        actor_id="action_executor",
+        event_type="action_execution_started",
+        event_payload={"action": proposed_action},
+        tenant_id=state.get("tenant_id", "legacy"),
+    )
+
     # In a real system, this would call actual banking APIs.
     # For the prototype, we log the execution and simulate the API call.
 
@@ -46,6 +57,7 @@ async def action_executor_node(state: dict) -> dict:
             category="dispute",
             description=payload.get("dispute_details", "Transaction Dispute"),
             priority="high",
+            tenant_id=state.get("tenant_id", "legacy"),
         )
         execution_result = {
             "status": "success",
@@ -56,13 +68,14 @@ async def action_executor_node(state: dict) -> dict:
     else:
         execution_result = {"status": "error", "message": f"Unknown action type: {action_type}"}
 
-    # Log execution
+    # Persist the outcome before the workflow reports completion.
     log_audit_event(
         thread_id=state.get("thread_id"),
         actor_type="system",
         actor_id="action_executor",
         event_type="action_executed",
         event_payload={"action": proposed_action, "result": execution_result},
+        tenant_id=state.get("tenant_id", "legacy"),
     )
 
     message = f"Action Execution Result: {execution_result['message']}"

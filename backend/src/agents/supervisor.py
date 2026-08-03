@@ -5,6 +5,7 @@ from langchain_core.runnables import RunnableConfig
 
 from src.graphs.state import BankingSupportState
 from src.schemas.routing import RoutingDecision
+from src.security.runtime_identity import customer_identity_update
 from src.services.llm import get_chat_model
 
 # Agents that must never run before the customer is verified. This gate is
@@ -72,9 +73,15 @@ async def supervisor_node(state: BankingSupportState, config: RunnableConfig | N
         "thread_id"
     )
 
+    authoritative_identity = customer_identity_update(config)
+    customer_verified = authoritative_identity.get(
+        "customer_verified", state.get("customer_verified", False)
+    )
+    customer_id = authoritative_identity.get("customer_id", state.get("customer_id"))
+
     system_message = SUPERVISOR_PROMPT.format(
-        customer_verified=state.get("customer_verified", False),
-        customer_id=state.get("customer_id", "None"),
+        customer_verified=customer_verified,
+        customer_id=customer_id or "None",
     )
 
     messages = [SystemMessage(content=system_message)] + state["messages"]
@@ -84,9 +91,10 @@ async def supervisor_node(state: BankingSupportState, config: RunnableConfig | N
 
     decision: RoutingDecision = await structured_llm.ainvoke(messages)
 
-    target = enforce_auth_gate(decision.target_agent, state.get("customer_verified", False))
+    target = enforce_auth_gate(decision.target_agent, customer_verified)
 
     return {
+        **authoritative_identity,
         "active_agent": target,
         "intent": target,  # loosely using intent as active agent for now
         "thread_id": resolved_thread_id,

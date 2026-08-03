@@ -6,33 +6,35 @@ from pydantic import BaseModel, Field
 from src.schemas.actions import ProposedAction
 
 
-class GetCustomerCardsInput(BaseModel):
-    customer_id: str = Field(description="The UUID of the verified customer")
+def get_customer_cards_tool_for(customer_id: str):
+    """Build a card lookup tool closed over authenticated customer identity."""
 
+    if not customer_id:
+        raise ValueError("Verified customer identity is required")
 
-@tool("get_customer_cards", args_schema=GetCustomerCardsInput)
-def get_customer_cards_tool(customer_id: str) -> dict:
-    """Get a list of all cards (debit/credit) belonging to the customer.
-    Mock implementation for prototype.
-    """
-    # Mock data for the prototype
-    return {
-        "status": "success",
-        "cards": [
-            {
-                "card_id": f"card-{customer_id[:8]}-1",
-                "card_type": "debit",
-                "card_number_masked": "XXXX-XXXX-XXXX-1234",
-                "status": "active",
-            },
-            {
-                "card_id": f"card-{customer_id[:8]}-2",
-                "card_type": "credit",
-                "card_number_masked": "XXXX-XXXX-XXXX-9876",
-                "status": "active",
-            },
-        ],
-    }
+    @tool("get_customer_cards")
+    def get_customer_cards() -> dict:
+        """Get cards belonging to the authenticated customer."""
+
+        return {
+            "status": "success",
+            "cards": [
+                {
+                    "card_id": f"card-{customer_id[:8]}-1",
+                    "card_type": "debit",
+                    "card_number_masked": "XXXX-XXXX-XXXX-1234",
+                    "status": "active",
+                },
+                {
+                    "card_id": f"card-{customer_id[:8]}-2",
+                    "card_type": "credit",
+                    "card_number_masked": "XXXX-XXXX-XXXX-9876",
+                    "status": "active",
+                },
+            ],
+        }
+
+    return get_customer_cards
 
 
 class ProposeBlockCardInput(BaseModel):

@@ -6,7 +6,7 @@ from langchain_core.messages import SystemMessage
 from src.agents._shared import extract_proposed_action
 from src.services.llm import get_chat_model
 from src.tools.card_tools import (
-    get_customer_cards_tool,
+    get_customer_cards_tool_for,
     propose_block_card_tool,
     propose_replace_card_tool,
 )
@@ -16,7 +16,8 @@ PROPOSE_CARD_ACTION_TOOLS = {"propose_block_card", "propose_replace_card"}
 CARD_PROMPT = """You are the Card Agent for our bank.
 Your job is to help the customer manage their debit and credit cards (viewing, blocking, replacing).
 
-You must provide the customer_id to your tools. The customer_id is: {customer_id}
+Card lookup is already bound to the authenticated customer. Never request or
+invent a customer identifier.
 
 Important Rules for Sensitive Actions:
 Blocking or replacing a card are SENSITIVE actions.
@@ -27,11 +28,16 @@ Blocking or replacing a card are SENSITIVE actions.
 
 
 def get_card_agent(customer_id: str | None):
-    prompt = CARD_PROMPT.format(customer_id=customer_id or "UNKNOWN")
+    if not customer_id:
+        raise ValueError("Verified customer identity is required")
     return create_agent(
         model=get_chat_model(),
-        tools=[get_customer_cards_tool, propose_block_card_tool, propose_replace_card_tool],
-        system_prompt=SystemMessage(content=prompt),
+        tools=[
+            get_customer_cards_tool_for(customer_id),
+            propose_block_card_tool,
+            propose_replace_card_tool,
+        ],
+        system_prompt=SystemMessage(content=CARD_PROMPT),
     )
 
 

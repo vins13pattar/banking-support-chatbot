@@ -13,6 +13,7 @@ class AuditEvent(SQLModel, table=True):
     __tablename__ = "audit_events"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    tenant_id: str = Field(default="legacy", index=True, max_length=120)
     thread_id: str = Field(index=True, max_length=100)
     actor_type: str = Field(max_length=20)  # agent, reviewer, system
     actor_id: str = Field(max_length=100)

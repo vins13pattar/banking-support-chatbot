@@ -14,10 +14,10 @@ complete duplicate replay. It is not a hosted soak test or a measurement of real
 | Loop termination | 100.00% |
 | Unauthorized tool calls | 0 |
 | Duplicate side effects | 0 |
-| Throughput | 24.74 runs/s |
-| p50 latency | 673.26 ms |
-| p95 latency | 1365.96 ms |
-| p99 latency | 1523.38 ms |
+| Throughput | 27.09 runs/s |
+| p50 latency | 626.85 ms |
+| p95 latency | 1216.33 ms |
+| p99 latency | 1319.62 ms |
 | Replan rate | 40.00% |
 
 ## Workload distribution

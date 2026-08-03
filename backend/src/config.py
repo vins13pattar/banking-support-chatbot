@@ -1,5 +1,6 @@
 """Application configuration loaded from environment variables."""
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings
 
 
@@ -27,6 +28,25 @@ class Settings(BaseSettings):
     # Must match the graph key registered in backend/langgraph.json.
     langgraph_assistant_id: str = "banking_support"
 
+    # --- Authenticated BFF ---
+    app_environment: str = "development"
+    oidc_jwks_url: str = ""
+    oidc_issuer: str = ""
+    oidc_audience: str = ""
+    oidc_allowed_algorithms: list[str] = ["RS256"]
+    oidc_roles_claim: str = "roles"
+    oidc_tenant_claim: str = "tenant_id"
+    oidc_customer_id_claim: str = "customer_id"
+    oidc_assurance_claim: str = "acr"
+    oidc_clock_skew_seconds: int = 30
+    workforce_step_up_values: list[str] = ["aal2", "phr"]
+    bff_service_token: SecretStr = SecretStr("")
+    bff_context_signing_secret: SecretStr = SecretStr("")
+    flagship_approval_signing_secret: SecretStr = SecretStr("")
+    bff_context_ttl_seconds: int = 60
+    bff_max_request_body_bytes: int = 1_048_576
+    bff_upstream_timeout_seconds: float = 60.0
+
     # --- Custom API ---
     api_host: str = "0.0.0.0"
     api_port: int = 8000
@@ -36,6 +56,55 @@ class Settings(BaseSettings):
     ]
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    def production_security_errors(self) -> list[str]:
+        """Return fail-closed startup errors for a production BFF deployment."""
+
+        if self.app_environment.lower() != "production":
+            return []
+        errors: list[str] = []
+        required_text = {
+            "OIDC_JWKS_URL": self.oidc_jwks_url,
+            "OIDC_ISSUER": self.oidc_issuer,
+            "OIDC_AUDIENCE": self.oidc_audience,
+        }
+        errors.extend(name for name, value in required_text.items() if not value.strip())
+        secrets = {
+            "BFF_SERVICE_TOKEN": self.bff_service_token.get_secret_value(),
+            "BFF_CONTEXT_SIGNING_SECRET": self.bff_context_signing_secret.get_secret_value(),
+            "FLAGSHIP_APPROVAL_SIGNING_SECRET": (
+                self.flagship_approval_signing_secret.get_secret_value()
+            ),
+        }
+        placeholder_markers = ("replace", "example", "change-me", "placeholder")
+        errors.extend(
+            name
+            for name, value in secrets.items()
+            if len(value) < 32 or any(marker in value.lower() for marker in placeholder_markers)
+        )
+        if secrets["BFF_SERVICE_TOKEN"] == secrets["BFF_CONTEXT_SIGNING_SECRET"]:
+            errors.append("BFF_INTERNAL_SECRETS_MUST_DIFFER")
+        if len(set(secrets.values())) != len(secrets):
+            errors.append("SECURITY_SIGNING_SECRETS_MUST_DIFFER")
+        if self.oidc_jwks_url and not self.oidc_jwks_url.startswith("https://"):
+            errors.append("OIDC_JWKS_URL")
+        if self.oidc_issuer and not self.oidc_issuer.startswith("https://"):
+            errors.append("OIDC_ISSUER")
+        if not self.oidc_allowed_algorithms or any(
+            algorithm.startswith("HS") or algorithm == "none"
+            for algorithm in self.oidc_allowed_algorithms
+        ):
+            errors.append("OIDC_ALLOWED_ALGORITHMS")
+        if not 10 <= self.bff_context_ttl_seconds <= 120:
+            errors.append("BFF_CONTEXT_TTL_SECONDS")
+        if any(
+            origin.startswith("http://") or "localhost" in origin for origin in self.cors_origins
+        ):
+            errors.append("CORS_ORIGINS")
+        lowered_database_url = self.database_url.lower()
+        if "postgres:postgres@" in lowered_database_url or "@localhost" in lowered_database_url:
+            errors.append("DATABASE_URL")
+        return sorted(set(errors))
 
 
 settings = Settings()

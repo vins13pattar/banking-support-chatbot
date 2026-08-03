@@ -1,8 +1,10 @@
 """Human in the loop approval node."""
 
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
+from src.security.runtime_identity import workforce_reviewer
 from src.services.approval_service import get_or_create_pending_approval
 from src.services.audit_service import log_audit_event
 
@@ -20,7 +22,10 @@ def create_approval_request(state: dict, approval_id: str | None = None) -> dict
     }
 
 
-async def human_approval_node(state: dict) -> dict:
+async def human_approval_node(
+    state: dict,
+    config: RunnableConfig | None = None,
+) -> dict:
     """Pause execution and request human approval for sensitive actions.
 
     This node uses langgraph.types.interrupt to pause the graph.
@@ -40,6 +45,7 @@ async def human_approval_node(state: dict) -> dict:
         action_summary=proposed_action.get("summary"),
         proposed_payload=proposed_action.get("payload", {}),
         risk_level=state.get("risk_level"),
+        tenant_id=state.get("tenant_id", "legacy"),
     )
 
     # Format the request to send to the UI
@@ -57,6 +63,7 @@ async def human_approval_node(state: dict) -> dict:
             actor_id="compliance_agent",
             event_type="approval_requested",
             event_payload=approval_request,
+            tenant_id=state.get("tenant_id", "legacy"),
         )
 
     # Suspend execution here!
@@ -65,6 +72,10 @@ async def human_approval_node(state: dict) -> dict:
     decision = interrupt(approval_request)
 
     # Execution resumes here once a human reviews
+    reviewer = workforce_reviewer(config)
+    if reviewer is None or reviewer[1] != state.get("tenant_id", "legacy"):
+        raise PermissionError("A verified same-tenant fraud reviewer must approve this action")
+    reviewer_id, reviewer_tenant_id, reviewer_roles = reviewer
     approved = decision.get("approved", False)
     comment = decision.get("reviewer_comment", "")
     modified_action = decision.get("modified_action")
@@ -77,9 +88,13 @@ async def human_approval_node(state: dict) -> dict:
     log_audit_event(
         thread_id=state.get("thread_id"),
         actor_type="reviewer",
-        actor_id="admin_user",  # mock human user
+        actor_id=reviewer_id,
         event_type=f"approval_{status}",
-        event_payload=decision,
+        event_payload={
+            **decision,
+            "reviewer_roles": sorted(reviewer_roles),
+        },
+        tenant_id=reviewer_tenant_id,
     )
 
     # If rejected, clear the proposed action and route through the Response

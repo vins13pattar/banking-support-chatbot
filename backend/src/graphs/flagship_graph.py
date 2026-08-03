@@ -6,15 +6,19 @@ import operator
 from collections.abc import Awaitable, Callable
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from inspect import signature
 from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Any, Literal
 
+from langchain_core.runnables import RunnableConfig
+from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import ValidationError
 from typing_extensions import TypedDict
 
+from src.config import settings
 from src.schemas.planning import (
     ApprovalDecisionV2,
     ApprovalRequirement,
@@ -26,6 +30,13 @@ from src.schemas.planning import (
     TerminationReason,
 )
 from src.schemas.tooling import ToolExecutionResult, ToolFailureCategory
+from src.security.approval_scope import (
+    ApprovalScopeError,
+    ApprovalScopeExpiredError,
+    new_approval_scope,
+    verify_approval_scope,
+)
+from src.security.runtime_identity import approval_actor, customer_identity_update
 from src.services.operation_ledger import SqliteOperationLedger
 from src.services.planner import DeterministicReferencePlanner, PlannerError, PlannerProvider
 from src.tools.governed_registry import (
@@ -39,6 +50,8 @@ class FlagshipState(TypedDict, total=False):
     request: str
     thread_id: str
     customer_id: str | None
+    tenant_id: str
+    customer_subject: str
     customer_verified: bool
     transaction_reference: str
     card_last_four: str
@@ -125,11 +138,17 @@ def build_flagship_graph(
     checkpointer: Any | None = None,
     budgets: ExecutionBudgets | None = None,
     clock: Callable[[], datetime] = _utc_now,
+    approval_signing_secret: str | None = None,
 ):
     """Build an explicit bounded graph with injected providers for deterministic tests."""
 
     planner = planner or DeterministicReferencePlanner()
     budgets = budgets or ExecutionBudgets()
+    scope_secret = (
+        approval_signing_secret
+        if approval_signing_secret is not None
+        else settings.flagship_approval_signing_secret.get_secret_value()
+    )
 
     async def intent_analysis(state: FlagshipState) -> dict[str, Any]:
         request = state.get("request", "").lower()
@@ -159,8 +178,14 @@ def build_flagship_graph(
             "escalation_reason": None,
         }
 
-    async def authentication_gate(state: FlagshipState) -> dict[str, Any]:
-        authenticated = bool(state.get("customer_verified") and state.get("customer_id"))
+    async def authentication_gate(
+        state: FlagshipState,
+        config: RunnableConfig | None = None,
+    ) -> dict[str, Any]:
+        identity = customer_identity_update(config)
+        customer_id = identity.get("customer_id", state.get("customer_id"))
+        customer_verified = identity.get("customer_verified", state.get("customer_verified", False))
+        authenticated = bool(customer_verified and customer_id)
         event = _event(
             clock=clock,
             state=state,
@@ -170,12 +195,17 @@ def build_flagship_graph(
         )
         if not authenticated:
             return {
+                **identity,
                 "termination_reason": TerminationReason.AUTHENTICATION_REQUIRED.value,
                 "escalation_reason": "Protected banking actions require deterministic authentication.",
                 "audit_events": [event],
                 "observability_events": [event],
             }
-        return {"audit_events": [event], "observability_events": [event]}
+        return {
+            **identity,
+            "audit_events": [event],
+            "observability_events": [event],
+        }
 
     def route_after_authentication(
         state: FlagshipState,
@@ -458,7 +488,10 @@ def build_flagship_graph(
             return "complete"
         return "approval_gate" if state.get("next_node") == "approval_gate" else "execute_step"
 
-    async def approval_gate(state: FlagshipState) -> dict[str, Any]:
+    async def approval_gate(
+        state: FlagshipState,
+        config: RunnableConfig | None = None,
+    ) -> dict[str, Any]:
         plan = ExecutionPlan.model_validate(state["plan"])
         current = _step(plan, state.get("current_step_id"))
         approvals = {
@@ -476,15 +509,48 @@ def build_flagship_graph(
             if role in _required_roles(step.approval_requirement)
             and step.status in {StepStatus.PENDING, StepStatus.RETRY_PENDING}
         ]
-        expires_at = clock() + timedelta(minutes=15)
+        issued_at = clock()
+        expires_at = issued_at + timedelta(minutes=15)
+        eligible_ids = {step.step_id for step in eligible_steps}
+        try:
+            approval_token = new_approval_scope(
+                plan_id=plan.plan_id,
+                plan_revision=plan.revision,
+                thread_id=str(state.get("thread_id", "")),
+                tenant_id=str(state.get("tenant_id", "")),
+                customer_id=str(state.get("customer_id", "")),
+                actor_role=role,
+                eligible_step_ids=eligible_ids,
+                issued_at=issued_at,
+                expires_at=expires_at,
+                secret=scope_secret,
+            )
+        except ApprovalScopeError as exc:
+            event = _event(
+                clock=clock,
+                state=state,
+                node="approval_gate",
+                event_type="approval_unavailable",
+                failure_category="approval_signing_unavailable",
+                details={"reason": str(exc)},
+            )
+            return {
+                "termination_reason": TerminationReason.HUMAN_ESCALATION.value,
+                "escalation_reason": "Approval security is unavailable.",
+                "next_node": "complete",
+                "audit_events": [event],
+                "observability_events": [event],
+            }
         approval_payload = {
             "type": "plan_approval",
             "actor_role": role,
             "plan_id": plan.plan_id,
             "plan_revision": plan.revision,
+            "thread_id": state.get("thread_id"),
             "goal": plan.goal,
             "risk_level": state.get("risk_level"),
             "expires_at": expires_at.isoformat(),
+            "approval_token": approval_token,
             "steps": [
                 {
                     "step_id": step.step_id,
@@ -517,18 +583,58 @@ def build_flagship_graph(
                 "audit_events": [event],
                 "observability_events": [event],
             }
-        eligible_ids = {step.step_id for step in eligible_steps}
-        invalid_scope = decision.approved_step_ids - eligible_ids
-        expired = decision.expires_at <= clock()
-        wrong_plan = (
-            decision.plan_id != plan.plan_id
-            or decision.plan_revision != plan.revision
-            or decision.actor_role != role
+        actor = approval_actor(
+            config,
+            expected_role=role,
+            tenant_id=str(state.get("tenant_id", "")),
+            customer_id=state.get("customer_id"),
         )
-        if expired or wrong_plan or invalid_scope:
-            reason = (
-                TerminationReason.APPROVAL_EXPIRED if expired else TerminationReason.POLICY_DENIED
+        if actor is None:
+            event = _event(
+                clock=clock,
+                state=state,
+                node="approval_gate",
+                event_type="approval_actor_denied",
+                failure_category=TerminationReason.POLICY_DENIED.value,
             )
+            return {
+                "termination_reason": TerminationReason.POLICY_DENIED.value,
+                "escalation_reason": "Authenticated actor is not eligible for this approval.",
+                "next_node": "complete",
+                "audit_events": [event],
+                "observability_events": [event],
+            }
+        actor_id, actor_role = actor
+        scope_error: TerminationReason | None
+        try:
+            signed_scope = verify_approval_scope(
+                decision.approval_token,
+                secret=scope_secret,
+                now=clock(),
+            )
+        except ApprovalScopeExpiredError:
+            signed_scope = None
+            scope_error = TerminationReason.APPROVAL_EXPIRED
+        except ApprovalScopeError:
+            signed_scope = None
+            scope_error = TerminationReason.POLICY_DENIED
+        else:
+            scope_error = None
+        invalid_scope = decision.approved_step_ids - eligible_ids
+        wrong_plan = (
+            signed_scope is None
+            or signed_scope.plan_id != plan.plan_id
+            or signed_scope.plan_revision != plan.revision
+            or signed_scope.thread_id != state.get("thread_id")
+            or signed_scope.tenant_id != state.get("tenant_id")
+            or signed_scope.customer_id != state.get("customer_id")
+            or signed_scope.actor_role != role
+            or signed_scope.eligible_step_ids != frozenset(eligible_ids)
+            or decision.plan_id != signed_scope.plan_id
+            or decision.plan_revision != signed_scope.plan_revision
+        )
+        if scope_error or wrong_plan or invalid_scope:
+            reason = scope_error or TerminationReason.POLICY_DENIED
             event = _event(
                 clock=clock,
                 state=state,
@@ -536,7 +642,7 @@ def build_flagship_graph(
                 event_type="approval_denied_by_policy",
                 failure_category=reason.value,
                 details={
-                    "expired": expired,
+                    "expired": reason == TerminationReason.APPROVAL_EXPIRED,
                     "wrong_plan_or_role": wrong_plan,
                     "invalid_scope": sorted(invalid_scope),
                 },
@@ -548,6 +654,7 @@ def build_flagship_graph(
                 "audit_events": [event],
                 "observability_events": [event],
             }
+        assert signed_scope is not None
         if not decision.approved or current.step_id not in decision.approved_step_ids:
             rejected = current.model_copy(update={"status": StepStatus.REJECTED})
             plan = _replace_step(plan, rejected)
@@ -556,7 +663,7 @@ def build_flagship_graph(
                 state=state,
                 node="approval_gate",
                 event_type="approval_rejected",
-                details={"actor_id": decision.actor_id, "actor_role": role},
+                details={"actor_id": actor_id, "actor_role": actor_role},
             )
             return {
                 "plan": plan.model_dump(mode="json"),
@@ -564,7 +671,14 @@ def build_flagship_graph(
                 "escalation_reason": decision.reviewer_comment
                 or "Human rejected the proposed action.",
                 "next_node": "complete",
-                "approval_records": [decision.model_dump(mode="json")],
+                "approval_records": [
+                    {
+                        **decision.model_dump(mode="json", exclude={"approval_token"}),
+                        "actor_id": actor_id,
+                        "actor_role": actor_role,
+                        "expires_at": signed_scope.expires_at.isoformat(),
+                    }
+                ],
                 "audit_events": [event],
                 "observability_events": [event],
             }
@@ -595,8 +709,8 @@ def build_flagship_graph(
             node="approval_gate",
             event_type="approval_granted",
             details={
-                "actor_id": decision.actor_id,
-                "actor_role": role,
+                "actor_id": actor_id,
+                "actor_role": actor_role,
                 "approved_step_ids": sorted(decision.approved_step_ids),
                 "edited_step_ids": sorted(decision.edited_arguments),
             },
@@ -604,7 +718,14 @@ def build_flagship_graph(
         return {
             "plan": plan.model_dump(mode="json"),
             "approvals": {key: sorted(value) for key, value in approvals.items()},
-            "approval_records": [decision.model_dump(mode="json")],
+            "approval_records": [
+                {
+                    **decision.model_dump(mode="json", exclude={"approval_token"}),
+                    "actor_id": actor_id,
+                    "actor_role": actor_role,
+                    "expires_at": signed_scope.expires_at.isoformat(),
+                }
+            ],
             "next_node": "tool_policy_check",
             "audit_events": [event],
             "observability_events": [event],
@@ -892,11 +1013,13 @@ def build_flagship_graph(
 
     def instrument(
         node_name: str,
-        node: Callable[[FlagshipState], Awaitable[dict[str, Any]]],
+        node: Callable[..., Awaitable[dict[str, Any]]],
     ) -> Any:
+        accepts_config = "config" in signature(node).parameters
+
         async def observed_node(state: FlagshipState) -> dict[str, Any]:
             started = perf_counter()
-            result = await node(state)
+            result = await node(state, get_config()) if accepts_config else await node(state)
             latency_event = _event(
                 clock=clock,
                 state=state,

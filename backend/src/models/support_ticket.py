@@ -12,6 +12,7 @@ class SupportTicket(SQLModel, table=True):
     __tablename__ = "support_tickets"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    tenant_id: str = Field(default="legacy", index=True, max_length=120)
     # Nullable: a customer can request escalation (e.g. after repeated
     # authentication failures, per PRD §7.7) before ever being verified,
     # so there may be no customer record to link yet.

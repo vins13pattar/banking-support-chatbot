@@ -1,9 +1,9 @@
-FROM langchain/langgraph-api:3.12
+FROM langchain/langgraph-api:0.11.2-py3.12-wolfi@sha256:b901c146c54f6a018f08daa25b12cc261d151d4164556727eca6d14d11fb0db5
 
 
 
 # -- Adding local package . --
-ADD . /deps/backend
+COPY . /deps/backend
 # -- End of local package . --
 
 # -- Installing all local dependencies --
@@ -23,4 +23,14 @@ RUN rm -rf /usr/local/lib/python*/site-packages/pip* /usr/local/lib/python*/site
 RUN rm -rf /usr/lib/python*/site-packages/pip* /usr/lib/python*/site-packages/setuptools* /usr/lib/python*/site-packages/wheel* && find /usr/bin -name "pip*" -delete || true
 RUN uv pip uninstall --system pip setuptools wheel && rm /usr/bin/uv /usr/bin/uvx
 
+ENV HOME=/tmp/langgraph-home \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN mkdir -p /tmp/langgraph-home && chown 10001:10001 /tmp/langgraph-home
+
 WORKDIR /deps/backend
+
+USER 10001:10001
+
+HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "/api/healthcheck.py"]

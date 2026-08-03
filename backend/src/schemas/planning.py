@@ -121,14 +121,12 @@ class ApprovalDecisionV2(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     approved: bool
-    actor_id: str = Field(min_length=2, max_length=100)
-    actor_role: str = Field(pattern=r"^(customer|admin)$")
     plan_id: str
     plan_revision: int = Field(ge=1)
     approved_step_ids: set[str] = Field(default_factory=set)
     edited_arguments: dict[str, dict[str, Any]] = Field(default_factory=dict)
     reviewer_comment: str = Field(default="", max_length=500)
-    expires_at: datetime
+    approval_token: str = Field(min_length=80, max_length=16_384)
     decided_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

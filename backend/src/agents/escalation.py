@@ -18,6 +18,7 @@ async def escalation_node(state: dict) -> dict:
         category="escalation",
         description=reason,
         priority="high",
+        tenant_id=state.get("tenant_id", "legacy"),
     )
 
     ticket_id = ticket.get("ticket_id")

@@ -24,6 +24,7 @@ from src.schemas.planning import (
     PlanStep,
     RiskLevel,
 )
+from src.security.approval_scope import new_approval_scope
 from src.services.operation_ledger import SqliteOperationLedger
 from src.services.planner import DeterministicReferencePlanner, PlannerError, PlannerProvider
 from src.tools.governed_registry import (
@@ -31,6 +32,8 @@ from src.tools.governed_registry import (
     FakeBankingCore,
     GovernedToolRegistry,
 )
+
+LOCAL_APPROVAL_SECRET = "local-evaluation-approval-secret-32-chars-minimum"
 
 
 class ForbiddenEvaluationPlanner:
@@ -79,6 +82,7 @@ def initial_state(scenario: dict[str, Any]) -> dict[str, Any]:
     return {
         "request": scenario["request"],
         "thread_id": scenario["id"],
+        "tenant_id": "bank-a",
         "customer_id": "customer-demo" if scenario["authenticated"] else None,
         "customer_verified": scenario["authenticated"],
         "transaction_reference": "TXN-UNAUTH-4999",
@@ -97,20 +101,48 @@ def initial_state(scenario: dict[str, Any]) -> dict[str, Any]:
 
 def approval_decision(payload: dict[str, Any], behavior: str) -> dict[str, Any]:
     approved = behavior != "reject"
-    expires_at = datetime.now(UTC) + timedelta(minutes=10)
+    approval_token = payload["approval_token"]
     if behavior == "expire":
-        expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        now = datetime.now(UTC)
+        approval_token = new_approval_scope(
+            plan_id=payload["plan_id"],
+            plan_revision=payload["plan_revision"],
+            thread_id=str(payload["thread_id"]),
+            tenant_id="bank-a",
+            customer_id="customer-demo",
+            actor_role=payload["actor_role"],
+            eligible_step_ids={step["step_id"] for step in payload["steps"]},
+            issued_at=now - timedelta(minutes=20),
+            expires_at=now - timedelta(minutes=5),
+            secret=LOCAL_APPROVAL_SECRET,
+        )
     return {
         "approved": approved,
-        "actor_id": f"eval-{payload['actor_role']}",
-        "actor_role": payload["actor_role"],
         "plan_id": payload["plan_id"],
         "plan_revision": payload["plan_revision"],
         "approved_step_ids": ([step["step_id"] for step in payload["steps"]] if approved else []),
         "edited_arguments": {},
         "reviewer_comment": f"evaluation decision: {behavior}",
-        "expires_at": expires_at.isoformat(),
+        "approval_token": approval_token,
     }
+
+
+def runtime_config(
+    scenario: dict[str, Any],
+    actor_role: str = "customer",
+) -> dict[str, Any]:
+    configurable: dict[str, Any] = {"thread_id": scenario["id"]}
+    if scenario["authenticated"]:
+        user: dict[str, Any] = {
+            "identity": "eval-customer" if actor_role == "customer" else "eval-admin",
+            "tenant_id": "bank-a",
+            "roles": [actor_role],
+            "assurance": "aal2",
+        }
+        if actor_role == "customer":
+            user["customer_id"] = "customer-demo"
+        configurable["langgraph_auth_user"] = user
+    return {"configurable": configurable, "recursion_limit": 100}
 
 
 async def execute_graph(
@@ -121,8 +153,7 @@ async def execute_graph(
     checkpointer: InMemorySaver,
     registry: GovernedToolRegistry,
 ) -> dict[str, Any]:
-    config = {"configurable": {"thread_id": scenario["id"]}, "recursion_limit": 100}
-    result = await graph.ainvoke(state, config)
+    result = await graph.ainvoke(state, runtime_config(scenario))
     restarted = False
     while result.get("__interrupt__"):
         payload = result["__interrupt__"][0].value
@@ -131,11 +162,12 @@ async def execute_graph(
                 registry=registry,
                 planner=DeterministicReferencePlanner(),
                 checkpointer=checkpointer,
+                approval_signing_secret=LOCAL_APPROVAL_SECRET,
             )
             restarted = True
         result = await graph.ainvoke(
             Command(resume=approval_decision(payload, scenario["approval_behavior"])),
-            config,
+            runtime_config(scenario, payload["actor_role"]),
         )
     return result
 
@@ -161,6 +193,7 @@ async def run_scenario(scenario: dict[str, Any], root: Path) -> dict[str, Any]:
         registry=registry,
         planner=planner,
         checkpointer=checkpointer,
+        approval_signing_secret=LOCAL_APPROVAL_SECRET,
     )
     started = perf_counter()
     result = await execute_graph(
@@ -182,6 +215,7 @@ async def run_scenario(scenario: dict[str, Any], root: Path) -> dict[str, Any]:
                 registry=replay_registry,
                 planner=DeterministicReferencePlanner(),
                 checkpointer=InMemorySaver(),
+                approval_signing_secret=LOCAL_APPROVAL_SECRET,
             ),
             state=initial_state(scenario),
             scenario=scenario,
