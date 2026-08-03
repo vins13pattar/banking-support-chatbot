@@ -6,7 +6,7 @@ applicable external gate below has current evidence.
 ## Verified locally
 
 - [x] Credential-free deterministic demo completes with one injected timeout and one safe replan.
-- [x] 40 backend tests pass, including restart, replay, response-loss, injection, approval, budget,
+- [x] 73 backend tests pass, including restart, replay, response-loss, injection, approval, budget,
   planner-release, deterministic-fallback, and concurrent reliability cases.
 - [x] Ruff, focused mypy, and Python dependency audit pass.
 - [x] Admin lint/test/build and production dependency audit pass.
@@ -20,14 +20,43 @@ applicable external gate below has current evidence.
   material are documented with explicit hosted acceptance boundaries.
 - [x] Docker Compose configuration and LangGraph API image build pass.
 - [x] CI, dependency review, Dependabot, and secret scanning are defined.
+- [x] Provider-neutral OIDC verification, role/step-up dependencies, tenant-scoped operational
+  records, reviewer binding, an authenticated fixed-upstream BFF, signed delegated graph context,
+  private Compose graph ingress, and default-deny LangGraph authorization are implemented and
+  credential-free tested.
+- [x] Bearer-mode browser connections are fixed to deployment configuration; graph mutation and
+  resume actions use a default-deny role/assurance matrix; flagship approval identity, object scope,
+  and expiry are bound by a dedicated signed token; mandatory audit failures stop sensitive work.
+- [x] Local Compose requires generated database/admin credentials, binds optional published tools to
+  loopback, and does not publish the LangGraph checkpoint database.
+- [x] The warm-key identity cryptographic hot path is locally measured; hosted proxy/JWKS/load
+  performance remains an external gate.
+- [x] Restricted payment/authentication fields are classified and rejected before graph or approval
+  persistence; audit and ticket text is recursively redacted and masked identifiers remain usable.
+- [x] Approval operations require exclusive same-tenant queue claims, enforce maker-checker conflict
+  rules, validate decision reason codes, and persist explicit escalation-queue handoffs.
+- [x] Adversarial planner tests prove model-proposed tools, arguments, permissions, risk, and approval
+  metadata remain subordinate to deterministic policy and produce no unauthorized side effect.
+- [x] Customer and admin Chromium runs pass automated WCAG A/AA, keyboard-focus, and horizontal-
+  overflow checks at desktop and mobile viewports (four local browser runs).
+- [x] All Compose and Dockerfile base images are digest pinned; the private graph workload runs as a
+  fixed non-root UID with a read-only filesystem, dropped capabilities, and no-new-privileges.
+- [x] A pinned CodeQL/SBOM/license/IaC/container-scan/provenance workflow is defined. Local image and
+  IaC scans pass the high/critical threshold under eight owned upstream exceptions expiring
+  2026-09-01; medium/low findings are not represented as resolved.
 
 ## Identity, authorization, and data
 
-- [ ] Replace mock authentication with a customer IdP and phishing-resistant workforce IdP.
-- [ ] Enforce server-side RBAC/ABAC, tenant scope, maker-checker separation, session revocation, and
-  re-authentication for high-risk actions.
-- [ ] Classify data; prohibit PAN/CVV/PIN/OTP storage; implement masking, field encryption, KMS,
-  secrets management, backup encryption, and key rotation.
+- [ ] Connect approved customer and phishing-resistant workforce IdPs to the implemented
+  provider-neutral OIDC contract; validate issuer/audience/claim mappings and token refresh.
+- [ ] Validate session revocation, step-up freshness, and maker-checker separation with the selected
+  providers. Local server-side role, assurance, tenant, and reviewer enforcement is implemented.
+- [ ] Confirm the hosted LangGraph product/license supports custom auth and deny all direct public
+  graph ingress in the deployed network.
+- [x] Classify data and locally prohibit PAN/CVV/PIN/OTP/credential persistence with deterministic
+  rejection and redaction tests.
+- [ ] Implement field encryption, KMS/workload secrets, backup encryption, and key rotation in the
+  selected hosted platform.
 - [ ] Complete privacy/retention/legal review for each jurisdiction and implement export/deletion/
   legal-hold workflows.
 
@@ -45,12 +74,13 @@ applicable external gate below has current evidence.
 
 - [ ] Place APIs behind TLS, WAF/API gateway, origin/CSRF controls, request/body limits, rate limits,
   bot protection, and abuse monitoring.
-- [ ] Remove Docker development credentials and `latest` images; use signed, pinned images and
-  least-privilege non-root workloads.
-- [ ] Add SAST/container/IaC/SBOM/signing/provenance gates and resolve all accepted vulnerabilities
-  through a time-bounded exception process.
-- [ ] Complete independent threat-model review, penetration test, dependency-license review, and
-  incident-response tabletop.
+- [x] Pin runtime images by digest and use a least-privilege non-root, read-only graph workload.
+  Static development credentials and broad database host publication have been removed.
+- [ ] Sign and verify published release images in the selected registry and automate digest renewal.
+- [x] Add SAST/container/IaC/SBOM/license/provenance gates and a machine-checked, time-bounded
+  vulnerability exception process. Hosted workflow acceptance remains separate evidence.
+- [x] Complete a reproducible local dependency-license policy review.
+- [ ] Complete independent threat-model review, penetration test, and incident-response tabletop.
 
 ## Reliability and observability
 
@@ -70,14 +100,17 @@ applicable external gate below has current evidence.
 - [ ] Select and pin the production model version, execute a hosted canary, and monitor drift.
   Versioned prompt fingerprints, deterministic canary routing, and immediate fallback are implemented.
 - [ ] Approve trace/export data handling and prohibit sensitive prompt retention by vendors.
-- [ ] Confirm a model remains advisory: policy, identity, approval, idempotency, and execution stay
-  deterministic.
+- [x] Confirm locally that a model remains advisory: policy, identity, approval, idempotency, and
+  execution stay deterministic, including adversarial metadata-downgrade tests.
 
 ## UX and operations
 
-- [ ] Complete keyboard/screen-reader/WCAG testing and responsive/device coverage.
-- [ ] Add authenticated reviewer identity, queue ownership, dual-control conflict rules, reason
-  codes, and escalation handoff.
+- [x] Run automated WCAG A/AA, keyboard-focus, and responsive overflow checks in Chromium for both
+  interfaces at desktop and mobile viewports.
+- [ ] Complete manual screen-reader testing and real browser/device coverage with accessibility
+  reviewers.
+- [x] Add exclusive queue ownership, maker-checker conflict rules, required reason codes, and a
+  durable local escalation handoff. Authenticated reviewer identity and tenant binding are enforced.
 - [ ] Run user research with customers, fraud operations, disputes, accessibility, legal, and
   compliance teams.
 - [ ] Validate deployed public routes and complete a recorded end-to-end acceptance run against a

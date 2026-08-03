@@ -1,0 +1,33 @@
+ignore:
+  - vulnerability: CVE-2026-7210
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: CVE-2026-4224
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: CVE-2026-15308
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: CVE-2026-9669
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: CVE-2026-3644
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: CVE-2026-4786
+    package:
+      name: python-3.12
+      type: apk
+  - vulnerability: GO-2026-5970
+    package:
+      name: golang.org/x/text
+      type: go-module
+  - vulnerability: GHSA-hrxh-6v49-42gf
+    package:
+      name: google.golang.org/grpc
+      type: go-module

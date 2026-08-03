@@ -4,9 +4,9 @@
 
 ```mermaid
 flowchart LR
-  Customer["Customer chat"] -->|requests decisions| AgentAPI["LangGraph API"]
-  Admin["Admin approval UI"] -->|review decisions| SupportAPI["FastAPI support API"]
-  SupportAPI --> AgentAPI
+  Customer["Customer chat"] -->|OIDC bearer token| BFF["Authenticated FastAPI BFF"]
+  Admin["Admin approval UI"] -->|workforce OIDC + step-up| BFF
+  BFF -->|service token + signed delegated context| AgentAPI["Private LangGraph API"]
   AgentAPI --> Graph["Bounded flagship graph"]
   Graph --> Planner["Planner provider"]
   Graph --> Registry["Governed tool registry"]
@@ -15,6 +15,16 @@ flowchart LR
   AgentAPI --> Checkpoints["Thread checkpoints"]
   Graph --> Audit["Audit and observability events"]
 ```
+
+The BFF verifies issuer keys, issuer, audience, time claims, subject, token ID, tenant, roles, and
+the internal customer mapping. It strips browser credentials before the fixed-upstream proxy hop.
+LangGraph then authenticates a dedicated service token plus a short-lived signed user context,
+applies tenant/owner resource filters, and denies unhandled resource operations. Customer identity
+in graph state is overwritten from this authenticated runtime context. Fraud approval resumes verify
+the authenticated workforce reviewer from runtime context and require step-up assurance. Flagship
+approval interrupts carry a short-lived server-signed scope that
+binds the thread, tenant, customer, plan revision, role, eligible steps, and expiry; the client never
+asserts actor identity or freshness.
 
 `backend/src/graphs/flagship_graph.py` owns control flow. A planner may propose only a typed
 `ExecutionPlan`; deterministic code owns authentication, permissions, plan validation, approval,

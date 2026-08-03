@@ -11,6 +11,16 @@
 | Long-term preferences | Language or channel preference | Not implemented | Consent-based, user-revocable | Customer profile service |
 | Restricted secrets | API keys, credentials, authentication factors | Never graph memory | Secret-store policy | Workload identity only |
 
+## Data classification
+
+| Class | Examples | Local enforcement |
+|---|---|---|
+| Restricted payment/authentication data | Full PAN, CVV/CVC, PIN, OTP, access/refresh tokens, API keys | Rejected at the BFF before graph checkpointing and rejected from approval persistence |
+| Confidential personal data | Email, phone, date of birth, customer identifiers | Contact data is redacted from audit and ticket text; identifiers remain tenant/role scoped |
+| Confidential financial data | Transaction references, amounts, merchant and card last four | Minimized to the bounded workflow purpose and excluded from unrestricted logs |
+| Operational metadata | Thread, plan, step, retry, reviewer and external reference IDs | Stored for deterministic recovery and audit, with tenant and actor authorization |
+| Public/reference data | Published support policy and product guidance | May be indexed without customer context |
+
 ## Rules
 
 - Never place full PAN, CVV, PIN, passwords, OTPs, API keys, raw identity documents, or unrestricted
@@ -20,6 +30,8 @@
 - Minimize stored arguments to opaque IDs and masked display values.
 - Redact sensitive fields before logs/traces and enforce the same policy in optional LangSmith
   exporters.
+- `src.security.data_protection` enforces the restricted-field and Luhn-valid PAN policy at the BFF,
+  approval, audit, and ticket persistence boundaries. Masked display values remain allowed.
 - Bind every read to authenticated subject, tenant, and support-role authorization once a real IdP
   is introduced.
 - Support deletion/retention jobs without deleting records still needed for an open dispute,
