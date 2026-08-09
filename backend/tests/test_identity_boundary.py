@@ -61,6 +61,7 @@ def principal(
     *,
     roles: frozenset[Role] | None = None,
     assurance: str | None = "aal2",
+    authenticated_at: datetime | None = None,
 ) -> Principal:
     now = datetime.now(UTC)
     return Principal(
@@ -70,8 +71,10 @@ def principal(
         roles=roles or frozenset({Role.CUSTOMER}),
         assurance=assurance,
         token_id="token-id-1",
+        session_id="session-id-1",
         issued_at=now,
         expires_at=now + timedelta(minutes=5),
+        authenticated_at=authenticated_at or now,
     )
 
 
@@ -85,6 +88,8 @@ def verifier(public_key: Any) -> OIDCJWTVerifier:
         tenant_claim="tenant_id",
         customer_id_claim="customer_id",
         assurance_claim="acr",
+        session_id_claim="sid",
+        authentication_time_claim="auth_time",
         jwks_client=StaticKeyClient(public_key),  # type: ignore[arg-type]
     )
 
@@ -98,8 +103,10 @@ async def test_oidc_verifier_derives_customer_identity_and_rejects_wrong_audienc
         "aud": "banking-bff",
         "sub": "customer-subject",
         "jti": "token-id-1",
+        "sid": "session-id-1",
         "iat": now,
         "exp": now + timedelta(minutes=5),
+        "auth_time": int(now.timestamp()),
         "roles": ["customer"],
         "tenant_id": "bank-a",
         "customer_id": "11111111-1111-1111-1111-111111111111",
@@ -108,6 +115,7 @@ async def test_oidc_verifier_derives_customer_identity_and_rejects_wrong_audienc
     token = jwt.encode(claims, private_key, algorithm="RS256")
     verified = await verifier(private_key.public_key()).verify(token)
     assert verified.customer_id == claims["customer_id"]
+    assert verified.session_id == claims["sid"]
     assert verified.roles == frozenset({Role.CUSTOMER})
 
     wrong_audience = jwt.encode(
@@ -129,8 +137,10 @@ async def test_customer_oidc_token_requires_internal_customer_id() -> None:
             "aud": "banking-bff",
             "sub": "customer-subject",
             "jti": "token-id-1",
+            "sid": "session-id-1",
             "iat": now,
             "exp": now + timedelta(minutes=5),
+            "auth_time": int(now.timestamp()),
             "roles": ["customer"],
             "tenant_id": "bank-a",
         },
@@ -150,6 +160,7 @@ def test_signed_context_round_trip_rejects_tampering() -> None:
     delegated = verify_internal_context(encoded, signature, secret=SIGNING_SECRET)
     assert delegated.tenant_id == "bank-a"
     assert delegated.customer_id == principal().customer_id
+    assert delegated.session_id == principal().session_id
 
     with pytest.raises(InternalContextError):
         verify_internal_context(f"{encoded}x", signature, secret=SIGNING_SECRET)
@@ -271,6 +282,14 @@ def test_graph_mutations_require_step_up_admin() -> None:
     authorize_graph_request("threads/thread-1", "PATCH", strong_admin)
     authorize_graph_request("threads/thread-1", "DELETE", strong_admin)
 
+    stale_admin = principal(
+        roles=frozenset({Role.ADMIN}),
+        assurance="aal2",
+        authenticated_at=datetime.now(UTC) - timedelta(hours=1),
+    )
+    with pytest.raises(HTTPException):
+        authorize_graph_request("threads/thread-1", "DELETE", stale_admin)
+
 
 def test_workforce_run_resume_requires_step_up_reviewer_role() -> None:
     support = principal(roles=frozenset({Role.SUPPORT_AGENT}), assurance="aal2")
@@ -301,6 +320,15 @@ async def test_role_and_step_up_dependencies_fail_closed() -> None:
     reviewer = principal(roles=frozenset({Role.FRAUD_ANALYST}), assurance="aal2")
     assert await approval_dependency(reviewer) is reviewer
 
+    stale_reviewer = principal(
+        roles=frozenset({Role.FRAUD_ANALYST}),
+        assurance="aal2",
+        authenticated_at=datetime.now(UTC) - timedelta(hours=1),
+    )
+    with pytest.raises(HTTPException) as stale_assurance:
+        await approval_dependency(stale_reviewer)
+    assert stale_assurance.value.status_code == 403
+
 
 def test_runtime_identity_overrides_customer_claims_and_binds_reviewer() -> None:
     customer_config = {
@@ -322,6 +350,7 @@ def test_runtime_identity_overrides_customer_claims_and_binds_reviewer() -> None
                 "tenant_id": "bank-a",
                 "roles": ["fraud_analyst"],
                 "assurance": "aal2",
+                "authenticated_at": datetime.now(UTC).isoformat(),
             }
         }
     }
@@ -339,6 +368,7 @@ def test_runtime_identity_overrides_customer_claims_and_binds_reviewer() -> None
                 "tenant_id": "bank-a",
                 "roles": ["fraud_analyst"],
                 "assurance": "aal1",
+                "authenticated_at": datetime.now(UTC).isoformat(),
             }
         }
     }
@@ -390,4 +420,6 @@ def test_oidc_algorithm_configuration_rejects_symmetric_keys() -> None:
             tenant_claim="tenant_id",
             customer_id_claim="customer_id",
             assurance_claim="acr",
+            session_id_claim="sid",
+            authentication_time_claim="auth_time",
         )

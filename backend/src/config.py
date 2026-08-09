@@ -38,8 +38,11 @@ class Settings(BaseSettings):
     oidc_tenant_claim: str = "tenant_id"
     oidc_customer_id_claim: str = "customer_id"
     oidc_assurance_claim: str = "acr"
+    oidc_session_id_claim: str = "sid"
+    oidc_authentication_time_claim: str = "auth_time"
     oidc_clock_skew_seconds: int = 30
     workforce_step_up_values: list[str] = ["aal2", "phr"]
+    workforce_step_up_max_age_seconds: int = 900
     bff_service_token: SecretStr = SecretStr("")
     bff_context_signing_secret: SecretStr = SecretStr("")
     flagship_approval_signing_secret: SecretStr = SecretStr("")
@@ -96,6 +99,17 @@ class Settings(BaseSettings):
             for algorithm in self.oidc_allowed_algorithms
         ):
             errors.append("OIDC_ALLOWED_ALGORITHMS")
+        required_claim_names = {
+            "OIDC_ROLES_CLAIM": self.oidc_roles_claim,
+            "OIDC_TENANT_CLAIM": self.oidc_tenant_claim,
+            "OIDC_CUSTOMER_ID_CLAIM": self.oidc_customer_id_claim,
+            "OIDC_ASSURANCE_CLAIM": self.oidc_assurance_claim,
+            "OIDC_SESSION_ID_CLAIM": self.oidc_session_id_claim,
+            "OIDC_AUTHENTICATION_TIME_CLAIM": self.oidc_authentication_time_claim,
+        }
+        errors.extend(name for name, value in required_claim_names.items() if not value.strip())
+        if not 60 <= self.workforce_step_up_max_age_seconds <= 3_600:
+            errors.append("WORKFORCE_STEP_UP_MAX_AGE_SECONDS")
         if not 10 <= self.bff_context_ttl_seconds <= 120:
             errors.append("BFF_CONTEXT_TTL_SECONDS")
         if any(

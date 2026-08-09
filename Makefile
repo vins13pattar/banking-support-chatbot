@@ -1,4 +1,4 @@
-.PHONY: start stop restart logs logs-server dev build-server clean setup seed test eval eval-smoke reliability reliability-smoke demo
+.PHONY: start stop restart logs logs-server dev build-server clean setup seed test eval eval-smoke reliability reliability-smoke demo acceptance-hosted
 
 # Start the full stack, including the LangGraph server with Postgres-backed
 # thread persistence (Postgres, Redis, LangGraph API, FastAPI, dashboards).
@@ -88,3 +88,9 @@ reliability-smoke:
 # Run the complete flagship flow and write an inspectable audit artifact.
 demo:
 	cd backend && .venv/bin/python scripts/run_flagship_demo.py
+
+# Run non-mutating OIDC, authorization, and private-ingress checks against a
+# selected HTTPS deployment. Required ACCEPTANCE_* values are documented in
+# docs/operations/hosted-acceptance.md and bearer tokens are never reported.
+acceptance-hosted:
+	cd backend && .venv/bin/python scripts/run_hosted_acceptance.py

@@ -52,8 +52,10 @@ def main() -> None:
             "aud": "banking-bff",
             "sub": "benchmark-customer",
             "jti": "benchmark-token-id",
+            "sid": "benchmark-session-id",
             "iat": now,
             "exp": now + timedelta(minutes=5),
+            "auth_time": int(now.timestamp()),
             "roles": ["customer"],
             "tenant_id": "benchmark-bank",
             "customer_id": "11111111-1111-1111-1111-111111111111",
@@ -71,6 +73,8 @@ def main() -> None:
         tenant_claim="tenant_id",
         customer_id_claim="customer_id",
         assurance_claim="acr",
+        session_id_claim="sid",
+        authentication_time_claim="auth_time",
         jwks_client=StaticKeyClient(private_key.public_key()),  # type: ignore[arg-type]
     )
     principal = verifier._verify_sync(token)

@@ -24,6 +24,10 @@ applicable external gate below has current evidence.
   records, reviewer binding, an authenticated fixed-upstream BFF, signed delegated graph context,
   private Compose graph ingress, and default-deny LangGraph authorization are implemented and
   credential-free tested.
+- [x] OIDC session identifiers and authentication time are carried through the signed private-graph
+  context; privileged API and graph paths reject stale step-up assurance under a bounded policy.
+- [x] A credential-safe, non-mutating hosted acceptance runner turns selected-provider claim mapping,
+  authorization, and direct-graph ingress requirements into a repeatable external evidence artifact.
 - [x] Bearer-mode browser connections are fixed to deployment configuration; graph mutation and
   resume actions use a default-deny role/assurance matrix; flagship approval identity, object scope,
   and expiry are bound by a dedicated signed token; mandatory audit failures stop sensitive work.
@@ -41,6 +45,8 @@ applicable external gate below has current evidence.
   overflow checks at desktop and mobile viewports (four local browser runs).
 - [x] All Compose and Dockerfile base images are digest pinned; the private graph workload runs as a
   fixed non-root UID with a read-only filesystem, dropped capabilities, and no-new-privileges.
+- [x] The reference SQLite operation ledger is explicitly disabled for production graph startup;
+  production remains blocked until a managed transactional implementation is selected and tested.
 - [x] A pinned CodeQL/SBOM/license/IaC/container-scan/provenance workflow is defined. Local image and
   IaC scans pass the high/critical threshold under nine owned upstream exceptions expiring
   2026-09-01; medium/low findings are not represented as resolved.
@@ -49,8 +55,9 @@ applicable external gate below has current evidence.
 
 - [ ] Connect approved customer and phishing-resistant workforce IdPs to the implemented
   provider-neutral OIDC contract; validate issuer/audience/claim mappings and token refresh.
-- [ ] Validate session revocation, step-up freshness, and maker-checker separation with the selected
-  providers. Local server-side role, assurance, tenant, and reviewer enforcement is implemented.
+- [ ] Validate session revocation propagation and maker-checker separation with the selected
+  providers. Local session correlation plus role, assurance, step-up freshness, tenant, and reviewer
+  enforcement is implemented.
 - [ ] Confirm the hosted LangGraph product/license supports custom auth and deny all direct public
   graph ingress in the deployed network.
 - [x] Classify data and locally prohibit PAN/CVV/PIN/OTP/credential persistence with deterministic
@@ -114,4 +121,5 @@ applicable external gate below has current evidence.
 - [ ] Run user research with customers, fraud operations, disputes, accessibility, legal, and
   compliance teams.
 - [ ] Validate deployed public routes and complete a recorded end-to-end acceptance run against a
-  provider sandbox.
+  provider sandbox. Run `make acceptance-hosted` for the non-mutating identity/network slice and
+  retain the external report with the deployment revision.

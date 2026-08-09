@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
 from src.config import settings
-from src.security.principal import Role
+from src.security.principal import Role, is_fresh_step_up
 
 
 def graph_auth_user(config: RunnableConfig | None) -> Mapping[str, Any]:
@@ -23,6 +24,25 @@ def graph_roles(config: RunnableConfig | None) -> frozenset[str]:
     if isinstance(values, str):
         values = [values]
     return frozenset(str(value) for value in values)
+
+
+def runtime_has_fresh_step_up(user: Mapping[str, Any]) -> bool:
+    authenticated_at_raw = user.get("authenticated_at")
+    try:
+        authenticated_at = (
+            authenticated_at_raw
+            if isinstance(authenticated_at_raw, datetime)
+            else datetime.fromisoformat(str(authenticated_at_raw).replace("Z", "+00:00"))
+        )
+    except (TypeError, ValueError):
+        return False
+    return is_fresh_step_up(
+        str(user.get("assurance", "")),
+        authenticated_at,
+        accepted_values=settings.workforce_step_up_values,
+        max_age_seconds=settings.workforce_step_up_max_age_seconds,
+        clock_skew_seconds=settings.oidc_clock_skew_seconds,
+    )
 
 
 def customer_identity_update(config: RunnableConfig | None) -> dict[str, Any]:
@@ -63,8 +83,7 @@ def workforce_reviewer(config: RunnableConfig | None) -> tuple[str, str, frozens
         return None
     reviewer_id = str(user.get("identity", ""))
     tenant_id = str(user.get("tenant_id", ""))
-    assurance = str(user.get("assurance", ""))
-    if not reviewer_id or not tenant_id or assurance not in settings.workforce_step_up_values:
+    if not reviewer_id or not tenant_id or not runtime_has_fresh_step_up(user):
         return None
     return reviewer_id, tenant_id, roles
 
@@ -92,8 +111,7 @@ def approval_actor(
             return None
         return actor_id, Role.CUSTOMER.value
     if expected_role == "admin":
-        assurance = str(user.get("assurance", ""))
-        if Role.ADMIN.value not in roles or assurance not in settings.workforce_step_up_values:
+        if Role.ADMIN.value not in roles or not runtime_has_fresh_step_up(user):
             return None
         return actor_id, Role.ADMIN.value
     return None
