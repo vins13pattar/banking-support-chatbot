@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     bff_service_token: SecretStr = SecretStr("")
     bff_context_signing_secret: SecretStr = SecretStr("")
     flagship_approval_signing_secret: SecretStr = SecretStr("")
+    flagship_operation_ledger_path: str = ".runtime/flagship-operation-ledger.sqlite3"
     bff_context_ttl_seconds: int = 60
     bff_max_request_body_bytes: int = 1_048_576
     bff_upstream_timeout_seconds: float = 60.0

@@ -42,7 +42,7 @@ applicable external gate below has current evidence.
 - [x] All Compose and Dockerfile base images are digest pinned; the private graph workload runs as a
   fixed non-root UID with a read-only filesystem, dropped capabilities, and no-new-privileges.
 - [x] A pinned CodeQL/SBOM/license/IaC/container-scan/provenance workflow is defined. Local image and
-  IaC scans pass the high/critical threshold under eight owned upstream exceptions expiring
+  IaC scans pass the high/critical threshold under nine owned upstream exceptions expiring
   2026-09-01; medium/low findings are not represented as resolved.
 
 ## Identity, authorization, and data

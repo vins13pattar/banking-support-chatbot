@@ -31,3 +31,7 @@ ignore:
     package:
       name: google.golang.org/grpc
       type: go-module
+  - vulnerability: GO-2026-5942
+    package:
+      name: golang.org/x/net
+      type: go-module

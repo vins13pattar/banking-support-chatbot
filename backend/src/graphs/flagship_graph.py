@@ -1075,7 +1075,7 @@ def build_flagship_graph(
 def create_default_flagship_graph():
     """LangGraph Server entrypoint with durable operation recovery."""
 
-    ledger_path = Path(".runtime") / "flagship-operation-ledger.sqlite3"
+    ledger_path = Path(settings.flagship_operation_ledger_path)
     registry = GovernedToolRegistry(
         ledger=SqliteOperationLedger(ledger_path),
         failure_injector=DeterministicFailureInjector.from_mapping(

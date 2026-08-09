@@ -1,4 +1,4 @@
-FROM langchain/langgraph-api:0.11.2-py3.12-wolfi@sha256:b901c146c54f6a018f08daa25b12cc261d151d4164556727eca6d14d11fb0db5
+FROM langchain/langgraph-api:0.12.1-py3.12-wolfi@sha256:b6ff298c1f64f04f8a08bd2e42172ac9ac5ca5657337786013857ba95a7a201c
 
 
 

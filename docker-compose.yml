@@ -178,6 +178,9 @@ services:
       # Postgres by its compose service name — `localhost` would resolve to this
       # container, not the host. Overrides DATABASE_URL from .env (which targets localhost).
       DATABASE_URL: postgresql+psycopg://${APP_POSTGRES_USER}:${APP_POSTGRES_PASSWORD}@postgres:5432/banking_chatbot
+      # Credential-free reference ledger only; production must use the managed
+      # transactional ledger tracked as an external readiness gate.
+      FLAGSHIP_OPERATION_LEDGER_PATH: /tmp/flagship-operation-ledger.sqlite3
     depends_on:
       langgraph-redis:
         condition: service_healthy

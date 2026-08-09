@@ -5,6 +5,7 @@
 # Python
 __pycache__/
 *.py[cod]
+.runtime/
 *$py.class
 *.so
 *.egg-info/
