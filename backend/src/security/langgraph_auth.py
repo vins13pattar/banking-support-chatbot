@@ -51,6 +51,10 @@ def authenticate_bff_request(
         "customer_id": delegated.customer_id,
         "roles": sorted(role.value for role in delegated.roles),
         "assurance": delegated.assurance,
+        "session_id": delegated.session_id,
+        "authenticated_at": (
+            delegated.authenticated_at.isoformat() if delegated.authenticated_at else None
+        ),
         "is_authenticated": True,
     }
 

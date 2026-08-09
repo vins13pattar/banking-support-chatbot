@@ -27,6 +27,8 @@ def get_oidc_verifier() -> OIDCJWTVerifier:
         tenant_claim=settings.oidc_tenant_claim,
         customer_id_claim=settings.oidc_customer_id_claim,
         assurance_claim=settings.oidc_assurance_claim,
+        session_id_claim=settings.oidc_session_id_claim,
+        authentication_time_claim=settings.oidc_authentication_time_claim,
         leeway_seconds=settings.oidc_clock_skew_seconds,
     )
 
@@ -67,7 +69,11 @@ def require_roles(
     ) -> Principal:
         if not principal.roles & allowed:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
-        if require_step_up and principal.assurance not in settings.workforce_step_up_values:
+        if require_step_up and not principal.has_fresh_step_up(
+            accepted_values=settings.workforce_step_up_values,
+            max_age_seconds=settings.workforce_step_up_max_age_seconds,
+            clock_skew_seconds=settings.oidc_clock_skew_seconds,
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Recent step-up authentication is required",

@@ -31,6 +31,8 @@ class OIDCJWTVerifier:
         tenant_claim: str,
         customer_id_claim: str,
         assurance_claim: str,
+        session_id_claim: str,
+        authentication_time_claim: str,
         leeway_seconds: int = 30,
         jwks_client: PyJWKClient | None = None,
     ) -> None:
@@ -46,6 +48,8 @@ class OIDCJWTVerifier:
         self.tenant_claim = tenant_claim
         self.customer_id_claim = customer_id_claim
         self.assurance_claim = assurance_claim
+        self.session_id_claim = session_id_claim
+        self.authentication_time_claim = authentication_time_claim
         self.leeway_seconds = leeway_seconds
 
     def _verify_sync(self, token: str) -> Principal:
@@ -66,6 +70,7 @@ class OIDCJWTVerifier:
                         "aud",
                         "sub",
                         "jti",
+                        self.session_id_claim,
                         self.roles_claim,
                         self.tenant_claim,
                     ]
@@ -80,6 +85,12 @@ class OIDCJWTVerifier:
             customer_id = claims.get(self.customer_id_claim)
             if Role.CUSTOMER in roles and not customer_id:
                 raise AuthenticationError("customer token is missing its internal customer ID")
+            authenticated_at_raw = claims.get(self.authentication_time_claim)
+            authenticated_at = (
+                datetime.fromtimestamp(int(authenticated_at_raw), tz=UTC)
+                if authenticated_at_raw is not None
+                else None
+            )
             return Principal(
                 subject=str(claims["sub"]),
                 tenant_id=str(claims[self.tenant_claim]),
@@ -91,8 +102,10 @@ class OIDCJWTVerifier:
                     else None
                 ),
                 token_id=str(claims["jti"]),
+                session_id=str(claims[self.session_id_claim]),
                 issued_at=datetime.fromtimestamp(int(claims["iat"]), tz=UTC),
                 expires_at=datetime.fromtimestamp(int(claims["exp"]), tz=UTC),
+                authenticated_at=authenticated_at,
             )
         except AuthenticationError:
             raise
@@ -115,4 +128,5 @@ def claims_for_audit(principal: Principal) -> dict[str, Any]:
         "roles": sorted(role.value for role in principal.roles),
         "assurance": principal.assurance,
         "token_id": principal.token_id,
+        "session_id": principal.session_id,
     }

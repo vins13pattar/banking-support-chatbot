@@ -26,6 +26,8 @@ class DelegatedIdentity(BaseModel):
     customer_id: str | None = Field(default=None, min_length=2, max_length=120)
     roles: frozenset[Role] = Field(min_length=1)
     assurance: str | None = Field(default=None, max_length=120)
+    session_id: str = Field(min_length=8, max_length=200)
+    authenticated_at: datetime | None = None
     issued_at: datetime
     expires_at: datetime
     nonce: str = Field(min_length=16, max_length=120)
@@ -58,6 +60,8 @@ def sign_internal_context(
         customer_id=principal.customer_id,
         roles=principal.roles,
         assurance=principal.assurance,
+        session_id=principal.session_id,
+        authenticated_at=principal.authenticated_at,
         issued_at=issued_at,
         expires_at=issued_at + timedelta(seconds=ttl_seconds),
         nonce=secrets.token_urlsafe(18),

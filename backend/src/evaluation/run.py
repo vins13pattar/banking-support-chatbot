@@ -138,6 +138,7 @@ def runtime_config(
             "tenant_id": "bank-a",
             "roles": [actor_role],
             "assurance": "aal2",
+            "authenticated_at": datetime.now(UTC).isoformat(),
         }
         if actor_role == "customer":
             user["customer_id"] = "customer-demo"

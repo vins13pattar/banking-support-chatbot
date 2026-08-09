@@ -25,8 +25,8 @@ authentication, authorization, customer data, and side effects are simulated.
 - Structured audit and observability events with node, planner/model, and tool latency; token and
   cost budgets; optional LangSmith tracing.
 - Provider-neutral OIDC verification and an authenticated BFF that binds subject, tenant, role,
-  step-up assurance, customer mapping, and reviewer identity before forwarding a signed delegated
-  context to a default-deny private LangGraph API.
+  time-bounded step-up assurance, session, customer mapping, and reviewer identity before forwarding
+  a signed delegated context to a default-deny private LangGraph API.
 - A versioned 100-scenario evaluation dataset, executable quality gates, deterministic demo, unit
   and integration tests, dependency/secret scanning, Docker validation, and CI.
 
@@ -87,6 +87,10 @@ docker compose config --quiet
 docker compose build langgraph-api
 ```
 
+After selecting an IdP and hosted topology, `make acceptance-hosted` runs the non-mutating OIDC,
+authorization, and private-ingress checks documented in
+[hosted identity and network acceptance](docs/operations/hosted-acceptance.md).
+
 No API key is required for tests, evaluation, or the demo. An OpenAI planner can be selected
 explicitly in code and is constructed lazily; deterministic policy remains outside the model.
 
@@ -138,10 +142,10 @@ The refreshed code graph contains 1,723 nodes and 2,609 edges. Its benchmark est
 
 | Classification | Current evidence |
 |---|---|
-| Implemented and locally tested | Bounded graph, schemas, governance, scoped approvals, approval queue ownership/maker-checker rules, idempotency/recovery, OIDC/BFF identity boundary, restricted-data rejection/redaction, tenant/role/step-up enforcement, signed private-graph context, audit artifact, 100-scenario evaluation, 200-run reliability experiment, planner release/fallback controls, desktop/mobile automated WCAG browser checks, digest-pinned non-root containers, and local supply-chain gates |
+| Implemented and locally tested | Bounded graph, schemas, governance, scoped approvals, approval queue ownership/maker-checker rules, idempotency/recovery, OIDC/BFF identity boundary, restricted-data rejection/redaction, tenant/role/time-bounded step-up enforcement, signed private-graph context, hosted acceptance runner, audit artifact, 100-scenario evaluation, 200-run reliability experiment, planner release/fallback controls, desktop/mobile automated WCAG browser checks, digest-pinned non-root containers, and local supply-chain gates |
 | Implemented but not externally validated | OIDC provider adapters, LangGraph custom-auth hosting, optional OpenAI planner, LangSmith export, Postgres-backed Agent Server runtime |
 | Simulated | IdP tokens/test keys, banking core, card block, dispute, replacement, customer records |
-| Planned / required before production | Workforce/customer IdP selection and acceptance, revocation/session policy, secrets manager, provider contracts, field/backup encryption and KMS, rate limits/WAF, privacy/legal workflows, SLOs/on-call, image signing, hosted load/penetration testing, and manual screen-reader/device acceptance |
+| Planned / required before production | Managed operation ledger (the reference SQLite ledger is production-disabled), workforce/customer IdP selection and acceptance, revocation/session policy, secrets manager, provider contracts, field/backup encryption and KMS, rate limits/WAF, privacy/legal workflows, SLOs/on-call, image signing, hosted load/penetration testing, and manual screen-reader/device acceptance |
 
 ## Repository map
 

@@ -24,6 +24,7 @@ def runtime_config(*, role: str, assurance: str = "aal2") -> dict:
         "tenant_id": "bank-a",
         "roles": [role],
         "assurance": assurance,
+        "authenticated_at": datetime.now(UTC).isoformat(),
     }
     if role == "customer":
         user["customer_id"] = "customer-demo"
@@ -38,8 +39,10 @@ def reviewer_principal() -> Principal:
         roles=frozenset({Role.FRAUD_ANALYST}),
         assurance="aal2",
         token_id="reviewer-token",
+        session_id="reviewer-session",
         issued_at=now,
         expires_at=now + timedelta(minutes=5),
+        authenticated_at=now,
     )
 
 

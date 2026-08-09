@@ -128,6 +128,7 @@ protected endpoints and route work to manual support. Never restore mock authent
 ## Open Decisions
 
 - Select customer and workforce IdPs and approved issuer/audience values.
-- Confirm role and assurance claim mappings, session revocation, and step-up freshness.
+- Confirm provider role, assurance, session, and authentication-time claim mappings plus revocation
+  propagation. The application now enforces a bounded step-up age locally.
 - Confirm the deployment supports LangGraph custom auth and private ingress.
 - Select secrets/KMS ownership and rotation procedures for BFF service credentials.

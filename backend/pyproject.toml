@@ -29,6 +29,7 @@ dependencies = [
     # API
     "fastapi>=0.115",
     "uvicorn[standard]>=0.34",
+    "httpx>=0.28",
 
     # Utilities
     "python-dotenv>=1.0",
@@ -42,7 +43,6 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.14",
     "pip-audit>=2.7",
-    "httpx>=0.28",
 ]
 
 [build-system]

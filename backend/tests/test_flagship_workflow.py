@@ -12,7 +12,7 @@ from langgraph.types import Command
 from pydantic import SecretStr
 
 from src.config import settings
-from src.graphs.flagship_graph import build_flagship_graph
+from src.graphs.flagship_graph import build_flagship_graph, create_default_flagship_graph
 from src.schemas.planning import (
     ApprovalRequirement,
     ExecutionBudgets,
@@ -39,6 +39,14 @@ def configured_approval_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "flagship_approval_signing_secret", SecretStr(APPROVAL_SECRET))
 
 
+def test_reference_sqlite_ledger_is_disabled_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "app_environment", "production")
+    with pytest.raises(RuntimeError, match="managed transactional operation ledger"):
+        create_default_flagship_graph()
+
+
 def runtime_config(
     thread_id: str,
     actor_role: str = "customer",
@@ -50,6 +58,7 @@ def runtime_config(
         "tenant_id": "bank-a",
         "roles": [actor_role],
         "assurance": assurance,
+        "authenticated_at": datetime.now(UTC).isoformat(),
     }
     if actor_role == "customer":
         user["customer_id"] = "customer-demo"

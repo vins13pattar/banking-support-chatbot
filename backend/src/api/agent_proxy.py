@@ -63,7 +63,11 @@ def authorize_graph_request(path: str, method: str, principal: Principal) -> Non
 
     root = path.split("/", 1)[0]
     action = method.upper()
-    is_step_up = principal.assurance in settings.workforce_step_up_values
+    is_step_up = principal.has_fresh_step_up(
+        accepted_values=settings.workforce_step_up_values,
+        max_age_seconds=settings.workforce_step_up_max_age_seconds,
+        clock_skew_seconds=settings.oidc_clock_skew_seconds,
+    )
     if root in {"threads", "runs"} and action in {"PATCH", "DELETE"}:
         if Role.ADMIN not in principal.roles or not is_step_up:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")

@@ -1075,6 +1075,11 @@ def build_flagship_graph(
 def create_default_flagship_graph():
     """LangGraph Server entrypoint with durable operation recovery."""
 
+    if settings.app_environment.lower() == "production":
+        raise RuntimeError(
+            "Production flagship graph requires a managed transactional operation ledger; "
+            "the reference SQLite ledger is disabled"
+        )
     ledger_path = Path(settings.flagship_operation_ledger_path)
     registry = GovernedToolRegistry(
         ledger=SqliteOperationLedger(ledger_path),
