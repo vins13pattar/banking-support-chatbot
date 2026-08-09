@@ -1,12 +1,12 @@
-export function getApiKey(): string | null {
-  try {
-    if (typeof window === "undefined") return null;
-    // Development adapter only. Production OIDC should provide an in-memory
-    // access token and refresh it before expiry; never persist it to localStorage.
-    return window.sessionStorage.getItem("banking:oidcAccessToken") ?? null;
-  } catch {
-    // no-op
-  }
+// Development-only bridge between the stream and thread clients. A refresh
+// intentionally clears the value; production OIDC owns token acquisition and
+// refresh without browser storage.
+let inMemoryApiKey: string | null = null;
 
-  return null;
+export function getApiKey(): string | null {
+  return inMemoryApiKey;
+}
+
+export function setApiKey(apiKey: string): void {
+  inMemoryApiKey = apiKey || null;
 }

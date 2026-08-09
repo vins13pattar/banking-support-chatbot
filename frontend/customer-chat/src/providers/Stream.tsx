@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ArrowRight } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
-import { getApiKey } from "@/lib/api-key";
+import { getApiKey, setApiKey as setInMemoryApiKey } from "@/lib/api-key";
 import { useThreads } from "./Thread";
 import { resolveConnectionConfig } from "./connection-config";
 import { toast } from "sonner";
@@ -189,7 +189,7 @@ export const StreamProvider: React.FC<{ children: ReactNode }> = ({
   });
 
   const setApiKey = (key: string) => {
-    window.sessionStorage.setItem("banking:oidcAccessToken", key);
+    setInMemoryApiKey(key);
     _setApiKey(key);
   };
 
@@ -293,8 +293,9 @@ export const StreamProvider: React.FC<{ children: ReactNode }> = ({
               <Label htmlFor="apiKey">OIDC access token</Label>
               <p className="text-muted-foreground text-sm">
                 Development-only adapter for the authenticated BFF. The value is
-                kept in session storage. Production must obtain and refresh this
-                token through the selected customer identity provider.
+                kept in memory and clears on refresh. Production must obtain and
+                refresh this token through the selected customer identity
+                provider.
               </p>
               <PasswordInput
                 id="apiKey"
