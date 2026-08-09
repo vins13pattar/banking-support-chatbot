@@ -1,0 +1,5 @@
+flowchart LR
+  G["LangGraph runtime"] --> L["Local SQLite ledger"]
+  G --> T["Simulated provider tool"]
+  L -. "runtime filesystem" .-> R["Recovery on next request"]
+  T --> L

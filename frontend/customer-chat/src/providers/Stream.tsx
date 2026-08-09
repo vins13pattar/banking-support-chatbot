@@ -22,8 +22,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ArrowRight } from "lucide-react";
 import { PasswordInput } from "@/components/ui/password-input";
-import { getApiKey } from "@/lib/api-key";
+import { getApiKey, setApiKey as setInMemoryApiKey } from "@/lib/api-key";
 import { useThreads } from "./Thread";
+import { resolveConnectionConfig } from "./connection-config";
 import { toast } from "sonner";
 
 export type StateType = { messages: Message[]; ui?: UIMessage[] };
@@ -54,8 +55,14 @@ async function checkGraphStatus(
 ): Promise<boolean> {
   try {
     const headers = new Headers();
-    if (apiKey) headers.set("X-Api-Key", apiKey);
-    if (authScheme) headers.set("X-Auth-Scheme", authScheme);
+    if (apiKey && authScheme?.toLowerCase() === "bearer") {
+      headers.set("Authorization", `Bearer ${apiKey}`);
+    } else if (apiKey) {
+      headers.set("X-Api-Key", apiKey);
+    }
+    if (authScheme && authScheme.toLowerCase() !== "bearer") {
+      headers.set("X-Auth-Scheme", authScheme);
+    }
 
     const res = await fetch(`${apiUrl}/info`, {
       headers,
@@ -81,17 +88,26 @@ const StreamSession = ({
   assistantId: string;
   authScheme?: string;
 }) => {
+  const bearer = authScheme?.toLowerCase() === "bearer";
   const [threadId, setThreadId] = useQueryState("threadId");
   const { getThreads, setThreads } = useThreads();
   const streamValue = useTypedStream({
     apiUrl,
-    apiKey: apiKey ?? undefined,
+    apiKey: bearer ? undefined : (apiKey ?? undefined),
     assistantId,
-    ...(authScheme && {
-      defaultHeaders: {
-        "X-Auth-Scheme": authScheme,
-      },
-    }),
+    ...(bearer && apiKey
+      ? {
+          defaultHeaders: {
+            Authorization: `Bearer ${apiKey}`,
+          },
+        }
+      : authScheme
+        ? {
+            defaultHeaders: {
+              "X-Auth-Scheme": authScheme,
+            },
+          }
+        : {}),
     threadId: threadId ?? null,
     fetchStateHistory: true,
     onCustomEvent: (event, options) => {
@@ -165,24 +181,45 @@ export const StreamProvider: React.FC<{ children: ReactNode }> = ({
       AGENT_BUILDER_AUTH_SCHEME,
   );
 
-  // For API key, use localStorage with env var fallback
+  // Credential input is a development adapter. Production must replace it
+  // with an OIDC library that keeps access tokens in memory and refreshes them.
   const [apiKey, _setApiKey] = useState(() => {
     const storedKey = getApiKey();
     return storedKey || "";
   });
 
   const setApiKey = (key: string) => {
-    window.localStorage.setItem("lg:chat:apiKey", key);
+    setInMemoryApiKey(key);
     _setApiKey(key);
   };
 
-  // Determine final values to use, prioritizing URL params then env vars
-  const finalApiUrl = apiUrl || envApiUrl;
-  const finalAssistantId = assistantId || envAssistantId;
-  const finalAuthScheme = authScheme || envAuthScheme || "";
+  const connection = resolveConnectionConfig({
+    envApiUrl,
+    envAssistantId,
+    envAuthScheme,
+    queryApiUrl: apiUrl,
+    queryAssistantId: assistantId,
+    queryAuthScheme: authScheme,
+  });
+  const finalApiUrl = connection.apiUrl;
+  const finalAssistantId = connection.assistantId;
+  const finalAuthScheme = connection.authScheme;
 
   // Show the form if we: don't have an API URL, or don't have an assistant ID
   if (!finalApiUrl || !finalAssistantId) {
+    if (connection.lockedToDeployment) {
+      return (
+        <div className="flex min-h-screen items-center justify-center p-6">
+          <p
+            role="alert"
+            className="max-w-xl text-sm text-rose-700"
+          >
+            The authenticated deployment is missing its trusted BFF URL or
+            assistant ID. Connection overrides are disabled in bearer mode.
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen w-full items-center justify-center p-4">
         <div className="animate-in fade-in-0 zoom-in-95 bg-background flex max-w-3xl flex-col rounded-lg border shadow-lg">
@@ -253,19 +290,19 @@ export const StreamProvider: React.FC<{ children: ReactNode }> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="apiKey">LangSmith API Key</Label>
+              <Label htmlFor="apiKey">OIDC access token</Label>
               <p className="text-muted-foreground text-sm">
-                This is <strong>NOT</strong> required if using a local LangGraph
-                server. This value is stored in your browser's local storage and
-                is only used to authenticate requests sent to your LangGraph
-                server.
+                Development-only adapter for the authenticated BFF. The value is
+                kept in memory and clears on refresh. Production must obtain and
+                refresh this token through the selected customer identity
+                provider.
               </p>
               <PasswordInput
                 id="apiKey"
                 name="apiKey"
                 defaultValue={apiKey ?? ""}
                 className="bg-background"
-                placeholder="lsv2_pt_..."
+                placeholder="eyJ..."
               />
             </div>
 

@@ -5,8 +5,8 @@ from typing import get_args
 import pytest
 from langchain_core.messages import HumanMessage
 
+from src.graphs.main_graph import route_after_agent, route_from_supervisor
 from src.graphs.state import BankingSupportState
-from src.graphs.main_graph import route_from_supervisor, route_after_agent
 from src.schemas.routing import RoutingDecision
 
 
@@ -74,9 +74,9 @@ def test_route_from_supervisor_unauthenticated():
         escalation_required=False,
         escalation_reason=None,
         final_response=None,
-        error_context=[]
+        error_context=[],
     )
-    
+
     # The router should simply return the active_agent if it is valid
     route = route_from_supervisor(state)
     assert route == "authentication"
@@ -99,9 +99,9 @@ def test_route_from_supervisor_authenticated():
         escalation_required=False,
         escalation_reason=None,
         final_response=None,
-        error_context=[]
+        error_context=[],
     )
-    
+
     route = route_from_supervisor(state)
     assert route == "account"
 
@@ -129,7 +129,7 @@ def test_route_from_supervisor_response():
         escalation_required=False,
         escalation_reason=None,
         final_response=None,
-        error_context=[]
+        error_context=[],
     )
 
     route = route_from_supervisor(state)

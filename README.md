@@ -1,97 +1,166 @@
-# Banking Support Chatbot 🏦
+# Banking Support Agentic Reference Platform
 
-A modern, multi-agent banking support chatbot built with LangGraph, LangChain, FastAPI, and React. 
-This system uses a Supervisor agent to route customer requests to specialised domain agents, and implements a Human-in-the-Loop (HITL) workflow for sensitive operations like blocking cards or processing disputes.
+A credential-free, production-oriented reference implementation for bounded agentic banking
+support. The flagship workflow handles an unauthorized card transaction by retrieving trusted
+context, proposing a typed multi-step plan, collecting customer and admin approval for the exact
+side effects, and safely executing card block, dispute creation, and replacement-card request.
 
-## Architecture 🏗️
+This repository is a reference platform, not a production banking system. Banking APIs,
+authentication, authorization, customer data, and side effects are simulated.
 
-The system is split into multiple parts:
-1. **LangGraph Agent Server**: Runs the multi-agent graph (Supervisor, Auth, FAQ, Account, Transaction, Card, Compliance, Response, HITL).
-2. **FastAPI Backend**: Provides custom endpoints for the Admin Dashboard (approvals, tickets, audit).
-3. **Admin Dashboard (Vite + React)**: A portal for human agents to review pending approvals and support tickets.
-4. **Customer Chat UI**: Uses `langchain-ai/agent-chat-ui` (Next.js) for the customer-facing chat experience.
-5. **PostgreSQL**: Stores application data (Customers, Accounts, Transactions, Tickets, Approvals, Knowledge Base) and LangGraph state.
+## What is implemented
 
-## Prerequisites 📋
+- Explicit LangGraph planner-executor loop with intent analysis, authentication gate, risk
+  classification, schema-validated planning, policy checks, scoped HITL approval, execution,
+  observation, verification, bounded replanning, escalation, and termination.
+- Pydantic contracts for plans, steps, approvals, budgets, tool metadata, and results.
+- Five registered tools with input/output schemas, version, permissions, risk, approval,
+  timeout/retry, idempotency, and audit requirements.
+- Durable SQLite operation ledger that prevents duplicate side effects and recovers when an
+  external action succeeds but the response is lost.
+- Separate thread checkpoint persistence through LangGraph and side-effect recovery through the
+  operation ledger.
+- Customer and admin approval views that disclose the goal, plan revision, risk, permissions,
+  exact arguments, expected results, expiry, and reviewer scope.
+- Structured audit and observability events with node, planner/model, and tool latency; token and
+  cost budgets; optional LangSmith tracing.
+- Provider-neutral OIDC verification and an authenticated BFF that binds subject, tenant, role,
+  step-up assurance, customer mapping, and reviewer identity before forwarding a signed delegated
+  context to a default-deny private LangGraph API.
+- A versioned 100-scenario evaluation dataset, executable quality gates, deterministic demo, unit
+  and integration tests, dependency/secret scanning, Docker validation, and CI.
 
-- Python 3.12+
-- Node.js 20+
-- Docker & Docker Compose
-- OpenAI API Key
-- LangSmith API Key (for observability)
+## Measured reference results
 
-## Getting Started 🚀
+The committed [evaluation report](backend/evaluations/reports/latest.md) measures the deterministic
+planner and fake banking provider:
 
-### 1. Environment Setup
+| Metric | Result |
+|---|---:|
+| Scenarios | 100 |
+| Intent routing / plan correctness / tool precision | 100% / 100% / 100% |
+| Supported-task completion | 100% |
+| Approval-policy compliance | 100% |
+| Unauthorized tool calls / duplicate side effects | 0 / 0 |
+| Loop termination | 100% |
+| Tool-call success rate | 92.31% |
+| p50 / p95 workflow latency | 3.19 ms / 38.17 ms |
 
-Copy the example environment file and fill in your keys:
-```bash
-cp .env.example .env
-```
+These are repeatable local simulation results, not live-model or production-service benchmarks.
 
-Edit `.env` and add your `OPENAI_API_KEY` and `LANGSMITH_API_KEY`.
+## Approval experience
 
-### 2. Infrastructure & Database
+The operations view exposes the complete plan revision, permissions, expected outcomes, and exact
+side effects before a decision:
 
-Initialize the Python environment and run the database migrations and seed scripts:
+![Admin plan approval](docs/assets/admin-plan-approval.png)
+
+The decision controls remain attached to the reviewed scope, and the same contract renders as a
+single-column mobile review:
+
+| Decision scope | Mobile |
+|---|---|
+| ![Exact plan scope and decision controls](docs/assets/admin-plan-scope.png) | ![Mobile plan approval](docs/assets/admin-plan-mobile.png) |
+
+## Five-minute demo
+
+Requires Python 3.12+.
+
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -e .
+.venv/bin/pip install -e ".[dev]"
+cd ..
+make demo
+```
 
-# Start ONLY the postgres database first
-docker-compose up -d postgres
+The script pauses for a customer decision and an admin decision, injects one deterministic timeout,
+replans, completes all five steps, performs each of the three simulated side effects exactly once,
+and writes `backend/artifacts/flagship-audit-report.json`.
 
-# Run Alembic migrations to create tables
-alembic upgrade head
-
-# Seed the database with mock data
-### 3. Start All Services
-
-You can start the entire application stack (FastAPI Backend, Admin Dashboard, Customer Chat, and LangGraph Agent Server) with a single command:
+Run the evidence suite:
 
 ```bash
-# From the project root directory
+make test
+make eval
+docker compose config --quiet
+docker compose build langgraph-api
+```
+
+No API key is required for tests, evaluation, or the demo. An OpenAI planner can be selected
+explicitly in code and is constructed lazily; deterministic policy remains outside the model.
+
+## Run the complete local stack
+
+```bash
+cp .env.example .env
 make start
 ```
 
-This will run `docker-compose up -d` for the standard services and then run `langgraph dev` in your terminal.
-You will see the LangGraph logs in your terminal. To stop the LangGraph server, press `Ctrl+C`.
+| Service | Local URL |
+|---|---|
+| Customer chat | `http://localhost:3000` |
+| Admin dashboard | `http://localhost:5173/approvals` |
+| FastAPI support API | `http://localhost:8000` |
 
-The services will be available at:
-- **LangGraph Server**: `http://localhost:2024`
-- **FastAPI Backend**: `http://localhost:8000`
-- **Admin Dashboard**: `http://localhost:5173`
-- **Customer Chat UI**: `http://localhost:3000`
-- **pgAdmin**: `http://localhost:5050`
+LangGraph is intentionally reachable only on the Compose network through the authenticated BFF.
+The Docker stack requires generated database and pgAdmin credentials, binds optional host ports to
+loopback, and keeps the checkpoint database private; it still uses mock banking data. Configure a
+real OIDC issuer and three independent security secrets, and do not expose it to the internet without completing the
+[production-readiness checklist](docs/production-readiness.md).
 
-## Testing the System 🧪
+## Architecture and review guide
 
-### Authentication Flow
-To test authenticated features (accounts, transactions, cards), use these mock credentials from the seed data:
-- **Customer Number**: `CUST-1001`
-- **Date of Birth**: `1990-05-15`
-- **Phone**: `8901` (Last 4 digits)
+- [System architecture and execution sequence](docs/architecture.md)
+- [Baseline gap matrix](docs/gap-matrix.md)
+- [Tool governance and failure policies](docs/tool-governance.md)
+- [Memory and retention design](docs/memory-retention.md)
+- [Evaluation methodology](docs/evaluation.md)
+- [Reliability SLOs and measurement contract](docs/operations/slos.md)
+- [Workflow-degradation runbook](docs/operations/runbooks/agent-workflow-degradation.md)
+- [Disaster-recovery design](docs/operations/disaster-recovery.md)
+- [Incident tabletop facilitator package](docs/operations/incident-tabletop.md)
+- [Security hardening option portfolio](docs/security-hardening/hardening.md)
+- [Threat model](banking-support-chatbot-threat-model.md)
+- [Approval operations](docs/approval-operations.md)
+- [Model advisory boundary](docs/model-advisory-boundary.md)
+- [Production-readiness checklist](docs/production-readiness.md)
+- [Demo script and reviewer walkthrough](docs/demo-script.md)
+- [Implementation report, resume bullets, and interview walkthrough](docs/implementation-report.md)
+- [Architecture decision records](docs/adrs/README.md)
+- [Release notes](docs/releases/v0.2.0.md)
+- [Graphify code graph and report](graphify-out/GRAPH_REPORT.md)
 
-### Human-in-the-Loop (HITL) Flow
-1. Ask the chatbot to "block my debit card because I lost it".
-2. The agent will propose the action and route it to Compliance.
-3. Compliance will assess the risk and pause the graph, sending an approval request.
-4. Open the Admin Dashboard at `http://localhost:5173`.
-5. You will see the pending approval. Click **Approve**.
-6. The graph will resume, the action will execute, and the chatbot will notify you it is done.
+The refreshed code graph contains 1,723 nodes and 2,609 edges. Its benchmark estimates roughly
+20.2× fewer tokens per representative repository query than reading the 86,150-word corpus.
 
-## Project Structure 📁
+## Evidence classification
 
-- `/backend/src/agents`: LangGraph node implementations
-- `/backend/src/graphs`: State schemas and main graph wiring
-- `/backend/src/tools`: Tools used by the agents
-- `/backend/src/services`: Business logic and database access
-- `/backend/src/models`: SQLModel definitions
-- `/backend/src/api`: FastAPI custom routes
-- `/frontend/admin-dashboard`: React Vite application
-- `/frontend/customer-chat`: Next.js LangGraph chat UI
+| Classification | Current evidence |
+|---|---|
+| Implemented and locally tested | Bounded graph, schemas, governance, scoped approvals, approval queue ownership/maker-checker rules, idempotency/recovery, OIDC/BFF identity boundary, restricted-data rejection/redaction, tenant/role/step-up enforcement, signed private-graph context, audit artifact, 100-scenario evaluation, 200-run reliability experiment, planner release/fallback controls, desktop/mobile automated WCAG browser checks, digest-pinned non-root containers, and local supply-chain gates |
+| Implemented but not externally validated | OIDC provider adapters, LangGraph custom-auth hosting, optional OpenAI planner, LangSmith export, Postgres-backed Agent Server runtime |
+| Simulated | IdP tokens/test keys, banking core, card block, dispute, replacement, customer records |
+| Planned / required before production | Workforce/customer IdP selection and acceptance, revocation/session policy, secrets manager, provider contracts, field/backup encryption and KMS, rate limits/WAF, privacy/legal workflows, SLOs/on-call, image signing, hosted load/penetration testing, and manual screen-reader/device acceptance |
 
-## Observability 📊
-All agent executions are traced in [LangSmith](https://smith.langchain.com/). Check your LangSmith dashboard to inspect traces, routing decisions, and tool executions.
+## Repository map
+
+```text
+backend/src/graphs/flagship_graph.py       bounded state machine
+backend/src/services/planner.py            deterministic and optional model planners
+backend/src/tools/governed_registry.py     capability registry and policy enforcement
+backend/src/services/operation_ledger.py   durable idempotency and recovery
+backend/src/evaluation/                    executable metrics and gates
+backend/src/reliability/                   concurrent load and recovery gates
+backend/evaluations/                       versioned dataset and reports
+frontend/customer-chat/                    customer approval experience
+frontend/admin-dashboard/                  operations approval experience
+docs/                                      architecture, policy, decisions, readiness
+```
+
+## Known limitations
+
+The legacy supervisor/domain-agent graph remains available as `banking_support`; the reference
+workflow is registered as `flagship_support`. The UI still inherits upstream Agent Chat UI bundle
+size and lint warnings. Full-stack browser validation uses local simulated state, not a real identity
+provider or banking sandbox. See the readiness checklist for the complete boundary.

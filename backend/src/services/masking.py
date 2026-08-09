@@ -1,8 +1,9 @@
 """Utility functions for masking sensitive data."""
 
+
 def mask_account_number(account_number: str) -> str:
     """Masks an account number, keeping only the last 4 digits.
-    
+
     If the account number is already masked or too short, returns as is.
     """
     if len(account_number) <= 4 or "X" in account_number:

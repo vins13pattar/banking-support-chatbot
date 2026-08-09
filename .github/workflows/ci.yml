@@ -1,0 +1,136 @@
+name: Reference platform CI
+
+on:
+  push:
+    branches: ["main", "codex/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: >-
+          mypy
+          src/schemas/planning.py
+          src/schemas/tooling.py
+          src/services/operation_ledger.py
+          src/services/planner.py
+          src/tools/governed_registry.py
+          src/graphs/flagship_graph.py
+          src/security
+          src/api/agent_proxy.py
+          src/config.py
+          src/main.py
+          src/evaluation
+          src/reliability
+      - run: pytest -q
+      - run: pip-audit
+
+  admin-dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/admin-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/admin-dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev --audit-level=critical
+
+  customer-chat:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/customer-chat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/customer-chat/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev --audit-level=critical
+
+  evaluation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: python scripts/generate_evaluation_dataset.py
+      - run: python -m src.evaluation.run
+      - run: python -m src.reliability.run --runs 25 --concurrency 5 --output evaluations/reports/reliability-smoke.md
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate isolated CI database credentials
+        run: |
+          touch .env
+          echo "APP_POSTGRES_USER=ci_app" >> "$GITHUB_ENV"
+          echo "APP_POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "LANGGRAPH_POSTGRES_USER=ci_graph" >> "$GITHUB_ENV"
+          echo "LANGGRAPH_POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "PGADMIN_DEFAULT_EMAIL=ci-admin@example.invalid" >> "$GITHUB_ENV"
+          echo "PGADMIN_DEFAULT_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - run: docker compose config --quiet
+      - run: docker compose build langgraph-api
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: critical

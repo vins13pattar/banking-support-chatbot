@@ -1,0 +1,10 @@
+flowchart LR
+  U["Customer browser"] --> GW["TLS/WAF/API gateway"]
+  A["Admin browser"] --> GW
+  IDP["Customer + workforce IdPs"] --> BFF["Authenticated API/BFF"]
+  GW --> BFF
+  BFF --> PDP["External policy decision point"]
+  PDP --> PE["Decision plus policy version"]
+  PE --> G["Private LangGraph API"]
+  G --> P["Local policy enforcement point"]
+  P --> T["Private banking tool capability"]

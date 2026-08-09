@@ -1,6 +1,7 @@
 """Intent classification schema."""
 
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -15,13 +16,10 @@ class IntentClassification(BaseModel):
         "dispute",
         "complaint",
         "unknown",
-    ] = Field(
-        ...,
-        description="The broad category of the user's request."
-    )
+    ] = Field(..., description="The broad category of the user's request.")
     sub_intent: str = Field(
         ...,
-        description="A more specific description of the intent (e.g., 'check_balance', 'report_lost_card')."
+        description="A more specific description of the intent (e.g., 'check_balance', 'report_lost_card').",
     )
     confidence: float = Field(
         ...,

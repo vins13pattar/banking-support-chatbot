@@ -12,6 +12,7 @@ import {
   SetStateAction,
 } from "react";
 import { createClient } from "./client";
+import { resolveConnectionConfig } from "./connection-config";
 
 interface ThreadContextType {
   getThreads: () => Promise<Thread[]>;
@@ -50,23 +51,37 @@ export function ThreadProvider({ children }: { children: ReactNode }) {
   const [threadsLoading, setThreadsLoading] = useState(false);
 
   const getThreads = useCallback(async (): Promise<Thread[]> => {
-    const resolvedAssistantId = assistantId || envAssistantId;
-    if (!apiUrl || !resolvedAssistantId) return [];
+    const connection = resolveConnectionConfig({
+      envApiUrl,
+      envAssistantId,
+      envAuthScheme,
+      queryApiUrl: apiUrl,
+      queryAssistantId: assistantId,
+      queryAuthScheme: authScheme,
+    });
+    if (!connection.apiUrl || !connection.assistantId) return [];
     const client = createClient(
-      apiUrl,
+      connection.apiUrl,
       getApiKey() ?? undefined,
-      authScheme || undefined,
+      connection.authScheme || undefined,
     );
 
     const threads = await client.threads.search({
       metadata: {
-        ...getThreadSearchMetadata(resolvedAssistantId),
+        ...getThreadSearchMetadata(connection.assistantId),
       },
       limit: 100,
     });
 
     return threads;
-  }, [apiUrl, assistantId, authScheme, envAssistantId]);
+  }, [
+    apiUrl,
+    assistantId,
+    authScheme,
+    envApiUrl,
+    envAssistantId,
+    envAuthScheme,
+  ]);
 
   const value = {
     getThreads,

@@ -17,8 +17,7 @@ def get_account_summary(account_id: str, customer_id: str) -> Account | None:
     """Retrieve details for a specific account, ensuring it belongs to the customer."""
     with Session(engine) as session:
         statement = select(Account).where(
-            Account.id == account_id,
-            Account.customer_id == customer_id
+            Account.id == account_id, Account.customer_id == customer_id
         )
         return session.exec(statement).first()
 

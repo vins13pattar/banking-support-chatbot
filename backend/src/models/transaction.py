@@ -1,7 +1,7 @@
 """Transaction model."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlmodel import Field, SQLModel
@@ -21,4 +21,4 @@ class Transaction(SQLModel, table=True):
     merchant: str = Field(default="", max_length=200)
     description: str = Field(default="", max_length=500)
     status: str = Field(max_length=20)  # completed, pending, failed, reversed
-    transaction_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    transaction_date: datetime = Field(default_factory=lambda: datetime.now(UTC))

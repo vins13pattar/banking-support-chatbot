@@ -5,13 +5,22 @@ export function createClient(
   apiKey: string | undefined,
   authScheme: string | undefined,
 ) {
+  const bearer = authScheme?.toLowerCase() === "bearer";
   return new Client({
-    apiKey,
+    apiKey: bearer ? undefined : apiKey,
     apiUrl,
-    ...(authScheme && {
-      defaultHeaders: {
-        "X-Auth-Scheme": authScheme,
-      },
-    }),
+    ...(bearer && apiKey
+      ? {
+          defaultHeaders: {
+            Authorization: `Bearer ${apiKey}`,
+          },
+        }
+      : authScheme
+        ? {
+            defaultHeaders: {
+              "X-Auth-Scheme": authScheme,
+            },
+          }
+        : {}),
   });
 }

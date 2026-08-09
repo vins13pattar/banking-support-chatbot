@@ -1,17 +1,14 @@
 """Transaction Agent."""
 
-from langchain_core.messages import SystemMessage
-from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
+from langchain_core.messages import SystemMessage
 
 from src.agents._shared import extract_proposed_action
-from src.config import settings
-from src.tools.transaction_tools import make_transaction_read_tools, propose_dispute_tool
+from src.services.llm import get_chat_model
 from src.tools.support_tools import create_support_ticket_tool
+from src.tools.transaction_tools import make_transaction_read_tools, propose_dispute_tool
 
 PROPOSE_DISPUTE_TOOLS = {"propose_dispute"}
-
-llm = ChatOpenAI(model=settings.llm_model, temperature=0)
 
 TRANSACTION_PROMPT = """You are the Transaction Agent for our bank.
 Your job is to help the customer check recent transactions, search for specific payments, or query declined transactions.
@@ -33,20 +30,22 @@ Other Rules:
 1. If you use create_support_ticket, you must provide the customer_id and thread_id. customer_id is: {customer_id}. The current thread_id is: {thread_id}
 """
 
+
 def get_transaction_agent(customer_id: str | None, thread_id: str):
     prompt = TRANSACTION_PROMPT.format(
         customer_id=customer_id or "UNKNOWN (Error: User must be authenticated)",
-        thread_id=thread_id
+        thread_id=thread_id,
     )
     return create_agent(
-        model=llm,
+        model=get_chat_model(),
         tools=[
             *make_transaction_read_tools(customer_id),
             propose_dispute_tool,
-            create_support_ticket_tool
+            create_support_ticket_tool,
         ],
-        system_prompt=SystemMessage(content=prompt)
+        system_prompt=SystemMessage(content=prompt),
     )
+
 
 async def transaction_node(state: dict) -> dict:
     """Run the Transaction agent."""
@@ -64,5 +63,5 @@ async def transaction_node(state: dict) -> dict:
         "messages": new_messages,
         "proposed_action": found if found is not None else state.get("proposed_action"),
         # Ask the customer for consent before compliance/admin ever sees this.
-        "active_agent": "customer_consent" if found is not None else None
+        "active_agent": "customer_consent" if found is not None else None,
     }

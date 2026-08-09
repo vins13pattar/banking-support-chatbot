@@ -1,7 +1,7 @@
 """Customer model."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlmodel import Field, SQLModel
 
@@ -19,4 +19,4 @@ class Customer(SQLModel, table=True):
     date_of_birth: str = Field(max_length=10, default="")  # YYYY-MM-DD for mock verification
     verification_answer: str = Field(max_length=10, default="")  # last 4 digits of phone for mock
     verification_status: str = Field(default="unverified", max_length=20)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

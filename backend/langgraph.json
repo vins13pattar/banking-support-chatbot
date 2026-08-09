@@ -1,7 +1,12 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "banking_support": "./src/graphs/main_graph.py:graph"
+    "banking_support": "./src/graphs/main_graph.py:graph",
+    "flagship_support": "./src/graphs/flagship_graph.py:flagship_graph"
+  },
+  "auth": {
+    "path": "./src/security/langgraph_auth.py:auth",
+    "disable_studio_auth": true
   },
   "env": "../.env"
 }

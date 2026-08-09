@@ -1,4 +1,4 @@
-.PHONY: start stop restart logs logs-server dev build-server clean setup seed
+.PHONY: start stop restart logs logs-server dev build-server clean setup seed test eval eval-smoke reliability reliability-smoke demo
 
 # Start the full stack, including the LangGraph server with Postgres-backed
 # thread persistence (Postgres, Redis, LangGraph API, FastAPI, dashboards).
@@ -61,3 +61,30 @@ seed:
 	@echo "Running migrations and seeding data..."
 	cd backend && . .venv/bin/activate && alembic upgrade head && python src/database/run_seed.py
 	@echo "Database seeded successfully!"
+
+# Run all credential-free repository checks.
+test:
+	cd backend && .venv/bin/pytest -q
+	cd frontend/admin-dashboard && npm run lint && npm run test && npm run build
+	cd frontend/customer-chat && npm run format:check && npm run test && npm run build
+
+# Execute all 100 versioned evaluation scenarios and enforce quality gates.
+eval:
+	cd backend && .venv/bin/python scripts/generate_evaluation_dataset.py
+	cd backend && .venv/bin/python -m src.evaluation.run
+
+# Fast CI evaluation slice. Full evaluation still runs in the evaluation job.
+eval-smoke:
+	cd backend && .venv/bin/python -m src.evaluation.run --limit 20 --output evaluations/reports/smoke.md
+
+# Execute concurrent steady-state and fault-injected reliability profiles.
+reliability:
+	cd backend && .venv/bin/python -m src.reliability.run
+
+# Fast CI slice of the reliability experiment.
+reliability-smoke:
+	cd backend && .venv/bin/python -m src.reliability.run --runs 25 --concurrency 5 --output evaluations/reports/reliability-smoke.md
+
+# Run the complete flagship flow and write an inspectable audit artifact.
+demo:
+	cd backend && .venv/bin/python scripts/run_flagship_demo.py

@@ -1,18 +1,18 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     container_name: banking-chatbot-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${APP_POSTGRES_USER:?Set APP_POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:?Set APP_POSTGRES_PASSWORD in .env}
       POSTGRES_DB: banking_chatbot
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${APP_POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -20,15 +20,16 @@ services:
       - chatbot-network
 
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.8@sha256:d115bcd737940a6cfb61a54439d50de8b850e0782e2363102c9fa761f4022f49
     container_name: banking-chatbot-pgadmin
     restart: unless-stopped
+    profiles: ["local-tools"]
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@bankingchatbot.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL in .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD in .env}
       PGADMIN_LISTEN_PORT: 5050
     ports:
-      - "5050:5050"
+      - "127.0.0.1:${PGADMIN_HOST_PORT:-5050}:5050"
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,7 +37,7 @@ services:
       - chatbot-network
 
   admin-dashboard:
-    image: node:20-alpine
+    image: node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
     container_name: banking-chatbot-admin
     working_dir: /app
     volumes:
@@ -50,7 +51,7 @@ services:
       - chatbot-network
 
   fastapi-backend:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de
     container_name: banking-chatbot-fastapi
     working_dir: /app
     volumes:
@@ -61,7 +62,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql+psycopg://postgres:postgres@postgres:5432/banking_chatbot
+      - DATABASE_URL=postgresql+psycopg://${APP_POSTGRES_USER}:${APP_POSTGRES_PASSWORD}@postgres:5432/banking_chatbot
       # .env's LANGGRAPH_API_URL (http://localhost:2024) is meant for host-side
       # tools (curl, browser) hitting the published port. Inside this container,
       # "localhost" is the container itself -- reach the langgraph-api service by
@@ -77,7 +78,7 @@ services:
       - chatbot-network
 
   customer-chat:
-    image: node:20-alpine
+    image: node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
     container_name: banking-chatbot-customer
     working_dir: /app
     volumes:
@@ -85,6 +86,13 @@ services:
     command: sh -c "npm install && npm run dev"
     ports:
       - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3000/api
+      - NEXT_PUBLIC_ASSISTANT_ID=banking_support
+      - NEXT_PUBLIC_AUTH_SCHEME=bearer
+      - SUPPORT_BFF_AGENT_URL=http://fastapi-backend:8000/api/v1/agent
+    depends_on:
+      - fastapi-backend
     networks:
       - chatbot-network
 
@@ -92,7 +100,7 @@ services:
   # Replaces `langgraph dev` (ephemeral in-memory pickle store) so conversation
   # threads persist in Postgres via the server's built-in PostgresSaver.
   langgraph-redis:
-    image: redis:6
+    image: redis:6@sha256:28df45e148984f73a0468aa28c34a465e7c7c40b53abb5640b7f38c313fddb05
     container_name: banking-chatbot-langgraph-redis
     restart: unless-stopped
     healthcheck:
@@ -106,22 +114,38 @@ services:
   # Dedicated Postgres for langgraph threads/checkpoints/store. Uses the pgvector
   # image (the server's store schema requires the `vector` extension); kept
   # separate from the app's `postgres` DB so business data and agent runtime
-  # state don't share a schema. Exposed on host 5433 to avoid clashing with 5432.
+  # state don't share a schema. It is reachable only on the private Compose
+  # network and is never published to the host.
   langgraph-postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:a36250871de0833b8757561c72f2477ef1ddd1101afa4e617fb552e0de514c6b
     container_name: banking-chatbot-langgraph-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    command: ["postgres", "-c", "shared_preload_libraries=vector"]
-    ports:
-      - "5433:5432"
+      POSTGRES_USER: ${LANGGRAPH_POSTGRES_USER:?Set LANGGRAPH_POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${LANGGRAPH_POSTGRES_PASSWORD:?Set LANGGRAPH_POSTGRES_PASSWORD in .env}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /certs/server.key ] || [ ! -s /certs/server.crt ]; then
+          openssl req -new -x509 -nodes -days 3650 -sha256 \
+            -subj "/CN=langgraph-postgres" \
+            -addext "subjectAltName=DNS:langgraph-postgres" \
+            -keyout /certs/server.key -out /certs/server.crt
+          chown postgres:postgres /certs/server.key /certs/server.crt
+          chmod 600 /certs/server.key
+          chmod 644 /certs/server.crt
+        fi
+        exec docker-entrypoint.sh postgres \
+          -c shared_preload_libraries=vector \
+          -c ssl=on \
+          -c ssl_cert_file=/certs/server.crt \
+          -c ssl_key_file=/certs/server.key
     volumes:
       - langgraph-postgres-data:/var/lib/postgresql/data
+      - langgraph-postgres-tls:/certs
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -134,18 +158,29 @@ services:
       dockerfile: Dockerfile.langgraph
     container_name: banking-chatbot-langgraph-api
     restart: unless-stopped
-    ports:
-      - "2024:8000"
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,uid=10001,gid=10001,mode=1770
+    expose:
+      - "8000"
     env_file:
       - .env
     environment:
       # Thread/checkpoint persistence — the langgraph server reads these directly.
       REDIS_URI: redis://langgraph-redis:6379
-      POSTGRES_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable
+      POSTGRES_URI: "postgres://${LANGGRAPH_POSTGRES_USER}:${LANGGRAPH_POSTGRES_PASSWORD}@langgraph-postgres:5432/postgres?sslmode=verify-full&sslrootcert=/certs/server.crt"
       # The graph's own domain DB (customers/accounts/transactions). Reach the app
       # Postgres by its compose service name — `localhost` would resolve to this
       # container, not the host. Overrides DATABASE_URL from .env (which targets localhost).
-      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/banking_chatbot
+      DATABASE_URL: postgresql+psycopg://${APP_POSTGRES_USER}:${APP_POSTGRES_PASSWORD}@postgres:5432/banking_chatbot
+      # Credential-free reference ledger only; production must use the managed
+      # transactional ledger tracked as an external readiness gate.
+      FLAGSHIP_OPERATION_LEDGER_PATH: /tmp/flagship-operation-ledger.sqlite3
     depends_on:
       langgraph-redis:
         condition: service_healthy
@@ -153,6 +188,8 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+    volumes:
+      - langgraph-postgres-tls:/certs:ro
     healthcheck:
       test: ["CMD-SHELL", "python /api/healthcheck.py"]
       interval: 60s
@@ -167,6 +204,8 @@ volumes:
   postgres-data:
     driver: local
   langgraph-postgres-data:
+    driver: local
+  langgraph-postgres-tls:
     driver: local
 
 networks:

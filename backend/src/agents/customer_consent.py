@@ -7,12 +7,17 @@ tools and the compliance node.
 """
 
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 
+from src.security.runtime_identity import customer_identity_update
 from src.services.audit_service import log_audit_event
 
 
-async def customer_consent_node(state: dict) -> dict:
+async def customer_consent_node(
+    state: dict,
+    config: RunnableConfig | None = None,
+) -> dict:
     """Pause and ask the customer to explicitly approve or reject the
     proposed action before it proceeds to Compliance.
 
@@ -54,6 +59,14 @@ async def customer_consent_node(state: dict) -> dict:
 
     response = interrupt(consent_request)
 
+    identity = customer_identity_update(config)
+    if (
+        not identity.get("customer_verified")
+        or identity.get("customer_id") != state.get("customer_id")
+        or identity.get("tenant_id") != state.get("tenant_id")
+    ):
+        raise PermissionError("Authenticated customer identity does not match this consent")
+
     # The Agent Inbox UI always resumes with {"decisions": [<Decision>, ...]}.
     # We only ever present a single action_request, so exactly one decision
     # comes back.
@@ -69,9 +82,10 @@ async def customer_consent_node(state: dict) -> dict:
         log_audit_event(
             thread_id=state.get("thread_id"),
             actor_type="customer",
-            actor_id=str(state.get("customer_id")),
+            actor_id=str(identity["customer_id"]),
             event_type="consent_approved",
             event_payload={"action_type": action_type, "summary": summary},
+            tenant_id=state.get("tenant_id", "legacy"),
         )
         return {"active_agent": "compliance"}
 
@@ -81,9 +95,10 @@ async def customer_consent_node(state: dict) -> dict:
     log_audit_event(
         thread_id=state.get("thread_id"),
         actor_type="customer",
-        actor_id=str(state.get("customer_id")),
+        actor_id=str(identity["customer_id"]),
         event_type="consent_declined",
         event_payload={"action_type": action_type, "summary": summary, "reason": reason},
+        tenant_id=state.get("tenant_id", "legacy"),
     )
     message = AIMessage(
         content=(

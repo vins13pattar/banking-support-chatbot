@@ -4,6 +4,7 @@ venv/
 
 # Local langgraph dev in-memory store (pickle files)
 .langgraph_api/
+.runtime/
 
 # Caches and bytecode
 __pycache__/

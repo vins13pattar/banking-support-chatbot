@@ -1,0 +1,727 @@
+{
+  "documentType": "codex-security.hardening-analysis",
+  "schemaVersion": "1.0",
+  "analysisId": "hardening_20260728_banking_support",
+  "sourceEvidence": {
+    "kind": "source_collection",
+    "label": "Banking support API, flagship graph, operation ledger, and local topology",
+    "collectionSha256": "c8de4988c456c43cb07848bf59122993e5ae19e6e4597a7346083ef8c6afe5cd",
+    "artifactCount": 4,
+    "sourceDrift": "none",
+    "targetRevision": "3126c39c7e1ab9bcc34d5a9845696051c52b9d6b"
+  },
+  "assessment": {
+    "outcome": "opportunities_identified",
+    "summary": "Two production authority boundaries need selection before identity and real provider enforcement are implemented."
+  },
+  "constraints": {
+    "profile": "balanced",
+    "changeHorizons": [
+      "incremental",
+      "medium_term",
+      "foundational"
+    ],
+    "nonNegotiables": [
+      "Preserve deterministic policy, scoped approvals, idempotency, and credential-free tests.",
+      "Fail closed when identity, authorization, or provider outcome is ambiguous."
+    ],
+    "assumptions": [
+      "No production IdP, cloud, managed database, provider SLA, latency budget, or recovery staffing model has been selected.",
+      "Performance and resource effects are unmeasured unless explicitly identified as local experiment results."
+    ]
+  },
+  "opportunities": [
+    {
+      "opportunityId": "identity-authorization-boundary",
+      "title": "Establish one identity and authorization boundary",
+      "summary": "Derive principals and execution context at an authenticated boundary and make graph/provider surfaces private.",
+      "diagnosis": "Privileged routes and graph state accept identity-shaped inputs without an inspected cryptographic principal boundary.",
+      "evidence": [
+        {
+          "claimType": "observed",
+          "sourceKind": "source",
+          "evidenceId": "E-AUTH-1",
+          "path": "backend/src/api/routes.py",
+          "claim": "Ticket, approval, decision, and audit routes have no authentication dependency; login returns a fixed mock token."
+        },
+        {
+          "claimType": "observed",
+          "sourceKind": "source",
+          "evidenceId": "E-AUTH-2",
+          "path": "backend/src/graphs/flagship_graph.py",
+          "claim": "The graph authentication gate checks caller-supplied customer_verified and customer_id fields."
+        },
+        {
+          "claimType": "inferred",
+          "sourceKind": "source",
+          "evidenceId": "E-AUTH-3",
+          "path": "backend/src/graphs/flagship_graph.py",
+          "claim": "Actor provenance is not owned by one boundary even though plan, role, scope, and expiry are checked."
+        },
+        {
+          "claimType": "observed",
+          "sourceKind": "source",
+          "evidenceId": "E-RUNTIME-1",
+          "path": "docker-compose.yml",
+          "claim": "The explicitly local topology publishes application and database ports and uses fixed credentials, a latest image, bind mounts, and development commands."
+        }
+      ],
+      "desiredInvariants": [
+        "Every protected request has a verified issuer, subject, audience, tenant, session, and expiry.",
+        "Customer, tenant, workforce actor, role, and step-up claims are derived server-side.",
+        "Graph and provider capabilities are private and require service identity.",
+        "Customer and admin approval actors are distinct, revocable principals."
+      ],
+      "proposalPath": "proposals/identity-authorization-boundary.md",
+      "options": [
+        {
+          "optionId": "route-guards",
+          "title": "Route guards on current services",
+          "kind": "baseline",
+          "summary": "Add verified tokens, typed principals, and default-deny authorization to every existing surface.",
+          "diagramPaths": {
+            "before": "diagrams/identity-authorization-boundary-before.mmd",
+            "after": "diagrams/identity-authorization-boundary-route-guards-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-AUTH-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Route dependencies directly protect the observed privileged handlers."
+            },
+            {
+              "evidenceId": "E-AUTH-2",
+              "effect": "mitigates",
+              "tacticalFixRequired": true,
+              "rationale": "Derived graph state removes caller assertion only when every ingress uses the guard."
+            },
+            {
+              "evidenceId": "E-AUTH-3",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "The verified principal overrides actor fields in approval payloads."
+            },
+            {
+              "evidenceId": "E-RUNTIME-1",
+              "effect": "mitigates",
+              "tacticalFixRequired": true,
+              "rationale": "Route guards reduce unauthenticated exposure, but direct public services and development runtime controls still require deployment hardening."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Observed routes gain verified principals, but enforcement can drift across public services.",
+              "validationPlan": "Run a default-deny route inventory and cross-tenant negative authorization matrix."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Each surface adds token validation and possible revocation lookup.",
+              "validationPlan": "Compare authenticated p50 and p95 latency under the flagship load profile."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Each service retains key and optional revocation cache state.",
+              "validationPlan": "Compare peak RSS and cache size at target key and session cardinality."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Invalid identity fails before graph work, while distributed guard behavior can differ.",
+              "validationPlan": "Inject IdP, key-refresh, and revocation failure at every surface and confirm fail-closed behavior."
+            },
+            {
+              "dimension": "operability",
+              "direction": "regresses",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Key, policy, and route inventories must be maintained across services.",
+              "validationPlan": "Complete an ownership and incident walkthrough for every protected surface."
+            },
+            {
+              "dimension": "migration",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Current routes and frontend contracts can remain while guards are introduced.",
+              "validationPlan": "Stage read-only, approval, then side-effect routes with compatibility tests."
+            }
+          ],
+          "residualRisks": [
+            "Public graph exposure and policy drift remain.",
+            "IdP or session misconfiguration can authorize the wrong principal."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/api/routes.py",
+              "backend/src/graphs/flagship_graph.py"
+            ],
+            "workPackages": [
+              "Add principal contracts, token validation, default-deny dependencies, and negative route tests."
+            ],
+            "acceptanceCriteria": [
+              "No protected route or graph ingress accepts caller-asserted customer or actor authority."
+            ],
+            "migrationNotes": [
+              "Keep credential-free test principals explicitly test-only."
+            ],
+            "rollback": "Disable protected endpoints; never restore mock production authentication."
+          }
+        },
+        {
+          "optionId": "authenticated-bff",
+          "title": "Authenticated BFF with private graph",
+          "kind": "structural",
+          "summary": "Make one BFF own browser identity and authorization while graph and tools require private service identity.",
+          "diagramPaths": {
+            "before": "diagrams/identity-authorization-boundary-before.mmd",
+            "after": "diagrams/identity-authorization-boundary-authenticated-bff-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-AUTH-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "The default-deny BFF becomes the only public protected surface."
+            },
+            {
+              "evidenceId": "E-AUTH-2",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "A private graph receives a server-derived internal execution context."
+            },
+            {
+              "evidenceId": "E-AUTH-3",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "The BFF binds approval decisions to its verified principal."
+            },
+            {
+              "evidenceId": "E-RUNTIME-1",
+              "effect": "mitigates",
+              "tacticalFixRequired": true,
+              "rationale": "Controlled ingress and private graph/provider services remove direct exposure while image, secret, and workload hardening remain."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "One external trust transition removes direct browser authority over graph identity.",
+              "validationPlan": "Attempt direct graph/tool access and complete customer, tenant, role, and revocation negative tests."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "The critical path gains a BFF hop and internal context serialization.",
+              "validationPlan": "Compare baseline and BFF p50/p95 latency and CPU at target concurrency."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "The BFF retains key, session, and revocation cache state.",
+              "validationPlan": "Measure BFF peak RSS at expected key and active-session cardinality."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Failure policy is concentrated, but the BFF becomes a critical dependency.",
+              "validationPlan": "Load and fault test BFF restart, IdP/key unavailability, and internal credential rotation."
+            },
+            {
+              "dimension": "operability",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "One public boundary simplifies route inventory and incident containment.",
+              "validationPlan": "Run an auth bypass/revocation tabletop and confirm dashboard and paging ownership."
+            },
+            {
+              "dimension": "migration",
+              "direction": "regresses",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Ingress routing, private networking, service identity, and frontend calls change.",
+              "validationPlan": "Shadow, then stage read-only, approval, and side-effect traffic with rollback."
+            }
+          ],
+          "residualRisks": [
+            "BFF or internal service credential compromise remains high impact.",
+            "Incorrect tenant or step-up policy can still authorize unsafe actions."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/api/routes.py",
+              "backend/src/graphs/flagship_graph.py",
+              "docker-compose.yml",
+              "frontend"
+            ],
+            "workPackages": [
+              "Add BFF principal boundary, internal execution context, private ingress, and service identity."
+            ],
+            "acceptanceCriteria": [
+              "Only the authenticated BFF can reach protected graph and provider capabilities."
+            ],
+            "migrationNotes": [
+              "Deny direct graph ingress before enabling real side effects."
+            ],
+            "rollback": "Route to guarded previous API while keeping graph and providers private."
+          }
+        },
+        {
+          "optionId": "external-policy-decision-point",
+          "title": "External policy decision point",
+          "kind": "foundational",
+          "summary": "Add versioned centralized authorization decisions to the authenticated BFF/private graph design.",
+          "diagramPaths": {
+            "before": "diagrams/identity-authorization-boundary-before.mmd",
+            "after": "diagrams/identity-authorization-boundary-policy-service-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-AUTH-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "BFF enforcement protects routes and uses centrally reviewed decisions."
+            },
+            {
+              "evidenceId": "E-AUTH-2",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Private graph state is derived from verified principal and policy obligations."
+            },
+            {
+              "evidenceId": "E-AUTH-3",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Maker-checker and actor policy can be centrally versioned and audited."
+            },
+            {
+              "evidenceId": "E-RUNTIME-1",
+              "effect": "mitigates",
+              "tacticalFixRequired": true,
+              "rationale": "The BFF/private-service foundation narrows exposed runtime surfaces; supply-chain and workload controls are still separate."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Policy governance centralizes, while PDP compromise becomes broadly authoritative.",
+              "validationPlan": "Test policy changes, stale bundles, decision tampering, and enforcement-point bypass."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "A policy lookup or cache check enters the protected critical path.",
+              "validationPlan": "Benchmark uncached and cached decisions against an agreed latency budget."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Policy bundles, clients, caches, or sidecars consume additional memory.",
+              "validationPlan": "Measure peak RSS for candidate deployment modes and production-sized bundles."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "regresses",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "PDP availability, cache freshness, and deny-on-error behavior require new failure policy.",
+              "validationPlan": "Inject PDP outage, latency, stale policy, and rollout mismatch under load."
+            },
+            {
+              "dimension": "operability",
+              "direction": "regresses",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Policy authoring, review, distribution, decision logs, and on-call are new responsibilities.",
+              "validationPlan": "Complete policy release and emergency rollback tabletop with named owners."
+            },
+            {
+              "dimension": "migration",
+              "direction": "regresses",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "This depends on the authenticated BFF and adds shadow/dual-policy comparison.",
+              "validationPlan": "Run non-enforcing shadow decisions and reconcile every mismatch before staged enforcement."
+            }
+          ],
+          "residualRisks": [
+            "Compromised or incorrect centralized policy has broad impact.",
+            "Cached decisions can delay revocation."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/api/routes.py",
+              "backend/src/graphs/flagship_graph.py",
+              "deployment policy infrastructure"
+            ],
+            "workPackages": [
+              "Define normalized policy input, obligations, versioning, enforcement, shadow rollout, and audit."
+            ],
+            "acceptanceCriteria": [
+              "Every protected decision is enforced locally with a traceable policy version and fails closed."
+            ],
+            "migrationNotes": [
+              "Requires authenticated BFF/private graph foundation."
+            ],
+            "rollback": "Pin the last accepted bundle and retain emergency deny controls."
+          }
+        }
+      ],
+      "recommendedOptionId": "authenticated-bff",
+      "recommendation": "Use one authenticated BFF and private graph unless an existing organizational policy platform justifies the foundational option."
+    },
+    {
+      "opportunityId": "side-effect-consistency-boundary",
+      "title": "Make side-effect consistency a shared production service",
+      "summary": "Move operation identity to shared transactional storage and actively reconcile ambiguous provider outcomes.",
+      "diagnosis": "A runtime-local SQLite ledger has good local invariants but cannot own multi-replica provider ambiguity or operator recovery.",
+      "evidence": [
+        {
+          "claimType": "observed",
+          "sourceKind": "source",
+          "evidenceId": "E-LEDGER-1",
+          "path": "backend/src/services/operation_ledger.py",
+          "claim": "Request hashes, attempts, external references, status, and recovery state are stored in local SQLite."
+        },
+        {
+          "claimType": "inferred",
+          "sourceKind": "source",
+          "evidenceId": "E-LEDGER-2",
+          "path": "backend/src/graphs/flagship_graph.py",
+          "claim": "Runtime-local persistence and request-driven recovery cannot be the sole consistency authority across replicas and providers."
+        }
+      ],
+      "desiredInvariants": [
+        "One global operation key binds one canonical request and provider action.",
+        "Ambiguous outcomes are reconciled with authoritative provider state before retry.",
+        "Only one leased worker advances recovery and all manual repairs require maker-checker approval.",
+        "Queue age, attempts, reconciliation lag, and terminal exceptions are observable and bounded."
+      ],
+      "proposalPath": "proposals/side-effect-consistency-boundary.md",
+      "options": [
+        {
+          "optionId": "managed-ledger",
+          "title": "Managed transactional ledger",
+          "kind": "incremental",
+          "summary": "Port the ledger interface to shared transactional storage with global uniqueness and guarded transitions.",
+          "diagramPaths": {
+            "before": "diagrams/side-effect-consistency-boundary-before.mmd",
+            "after": "diagrams/side-effect-consistency-boundary-managed-ledger-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-LEDGER-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Shared transactional state replaces the runtime-local file."
+            },
+            {
+              "evidenceId": "E-LEDGER-2",
+              "effect": "mitigates",
+              "tacticalFixRequired": true,
+              "rationale": "Replicas share authority, but recovery remains mostly request/operator driven."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Unique keys and guarded transitions become global across replicas.",
+              "validationPlan": "Race identical and conflicting keys and verify tenant-aware database permissions."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Network transactions, locks, and pool contention replace local SQLite calls.",
+              "validationPlan": "Measure transaction latency, lock wait, and pool saturation at peak concurrency."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Application pools and database indexes add bounded memory.",
+              "validationPlan": "Measure pool and database memory with expected operation volume and retention."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Process and replica loss no longer lose operation authority, but recovery stays passive.",
+              "validationPlan": "Inject pod loss and database failover during every transition."
+            },
+            {
+              "dimension": "operability",
+              "direction": "regresses",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Managed database, migrations, backups, and operator queries require ownership.",
+              "validationPlan": "Perform isolated backup restore and ambiguous-operation query drill."
+            },
+            {
+              "dimension": "migration",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "The database-agnostic ledger interface limits graph and tool changes.",
+              "validationPlan": "Dual-record sandbox operations, compare state, then switch authority."
+            }
+          ],
+          "residualRisks": [
+            "Ambiguous operations may remain unresolved until retry or manual inspection.",
+            "Provider behavior can violate local exactly-once assumptions."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/services/operation_ledger.py",
+              "backend/src/graphs/flagship_graph.py"
+            ],
+            "workPackages": [
+              "Define a ledger protocol, managed schema, guarded transitions, production-mode selection, and restore tests."
+            ],
+            "acceptanceCriteria": [
+              "All replicas share one operation authority and conflicting reuse fails atomically."
+            ],
+            "migrationNotes": [
+              "Never fall back to a local ledger after issuing managed operations."
+            ],
+            "rollback": "Preserve managed ledger authority and disable side effects while reverting application readers."
+          }
+        },
+        {
+          "optionId": "outbox-reconciler",
+          "title": "Ledger plus outbox reconciliation",
+          "kind": "structural",
+          "summary": "Add leased workers, provider status reconciliation, verified inbox, dead-letter handling, and maker-checker recovery.",
+          "diagramPaths": {
+            "before": "diagrams/side-effect-consistency-boundary-before.mmd",
+            "after": "diagrams/side-effect-consistency-boundary-reconciler-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-LEDGER-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Shared ledger and outbox replace local persistence."
+            },
+            {
+              "evidenceId": "E-LEDGER-2",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Independent reconciliation owns ambiguity across runtime restarts and replicas."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Controlled recovery and maker-checker repair narrow unsafe retry and insider paths.",
+              "validationPlan": "Test duplicate/forged webhooks, unauthorized repair, and provider ambiguity."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Outbox writes, polling, and provider status calls add load outside the foreground path.",
+              "validationPlan": "Measure foreground latency, provider request rate, and worker throughput under retry storm."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Recovery items, leases, inbox records, dead letters, and worker state retain data.",
+              "validationPlan": "Measure storage growth and worker RSS at expected retention and backlog."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "improves",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Active reconciliation, leases, backpressure, and dead letters bound recovery.",
+              "validationPlan": "Kill workers, expire leases, saturate queues, fail over the database, and verify safe recovery."
+            },
+            {
+              "dimension": "operability",
+              "direction": "regresses",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Workers, provider contracts, queue alerts, and recovery console require staffed ownership.",
+              "validationPlan": "Run the ambiguous card-block tabletop with real provider contacts and console access."
+            },
+            {
+              "dimension": "migration",
+              "direction": "regresses",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "This adds schemas, worker deployment, provider lookup, and operator workflows after ledger migration.",
+              "validationPlan": "Run observe-only reconciliation, then enable one provider capability at a time."
+            }
+          ],
+          "residualRisks": [
+            "Providers without idempotency or authoritative lookup remain manual-only.",
+            "Incorrect reconciliation logic can convert ambiguity into a wrong terminal state."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/services/operation_ledger.py",
+              "backend/src/tools/governed_registry.py",
+              "provider adapters",
+              "operations console"
+            ],
+            "workPackages": [
+              "Add outbox/inbox, leased reconciliation, dead-letter policy, provider contracts, and maker-checker recovery."
+            ],
+            "acceptanceCriteria": [
+              "Every ambiguous sandbox outcome reaches confirmed success, safe retry, permanent failure, or controlled manual review within the agreed SLO."
+            ],
+            "migrationNotes": [
+              "Begin observe-only and retain every queued item during rollback."
+            ],
+            "rollback": "Pause workers, keep managed ledger writes, and continue manual reconciliation."
+          }
+        },
+        {
+          "optionId": "durable-workflow-platform",
+          "title": "Durable workflow platform",
+          "kind": "foundational",
+          "summary": "Move approved provider execution into durable workflows with activities, signals, timers, and human recovery tasks.",
+          "diagramPaths": {
+            "before": "diagrams/side-effect-consistency-boundary-before.mmd",
+            "after": "diagrams/side-effect-consistency-boundary-workflow-platform-after.mmd"
+          },
+          "evidenceCoverage": [
+            {
+              "evidenceId": "E-LEDGER-1",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "Workflow history and a domain ledger replace runtime-local orchestration state."
+            },
+            {
+              "evidenceId": "E-LEDGER-2",
+              "effect": "addresses",
+              "tacticalFixRequired": true,
+              "rationale": "A durable execution service owns restart and recovery across workers."
+            }
+          ],
+          "tradeoffs": [
+            {
+              "dimension": "security",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "source-derived",
+              "assessment": "Execution authority is isolated, but workflow control-plane compromise has high impact.",
+              "validationPlan": "Test worker identities, namespace isolation, history access, and signal authorization."
+            },
+            {
+              "dimension": "performance",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Every workflow/activity transition adds persistence and scheduling.",
+              "validationPlan": "Benchmark end-to-end latency and activity throughput against the managed-ledger option."
+            },
+            {
+              "dimension": "memory",
+              "direction": "regresses",
+              "confidence": "low",
+              "basis": "hypothetical",
+              "assessment": "Workers, task queues, caches, and retained histories add memory and storage.",
+              "validationPlan": "Measure worker RSS and history growth for production retention and concurrency."
+            },
+            {
+              "dimension": "reliability",
+              "direction": "improves",
+              "confidence": "medium",
+              "basis": "analogous",
+              "assessment": "Durable histories strengthen long-running restart semantics but expand the service failure domain.",
+              "validationPlan": "Exercise worker, control-plane, database, and regional failure with history replay."
+            },
+            {
+              "dimension": "operability",
+              "direction": "regresses",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "A privileged control plane, worker fleet, workflow versions, and task queues require ownership.",
+              "validationPlan": "Complete deployment, upgrade, rollback, and incident drills with the platform team."
+            },
+            {
+              "dimension": "migration",
+              "direction": "regresses",
+              "confidence": "high",
+              "basis": "source-derived",
+              "assessment": "Planning and execution split into versioned cross-system contracts.",
+              "validationPlan": "Shadow one sandbox workflow and prove compatibility across version and rollback."
+            }
+          ],
+          "residualRisks": [
+            "Provider idempotency and domain reconciliation are still required.",
+            "Workflow versioning or signal authorization errors can affect long-lived executions."
+          ],
+          "implementationReadiness": {
+            "affectedComponents": [
+              "backend/src/graphs/flagship_graph.py",
+              "backend/src/tools/governed_registry.py",
+              "workflow platform and workers"
+            ],
+            "workPackages": [
+              "Define planning/execution handoff, workflow histories, activities, signals, recovery tasks, and domain ledger."
+            ],
+            "acceptanceCriteria": [
+              "An approved workflow survives worker and regional interruption without duplicate provider effects."
+            ],
+            "migrationNotes": [
+              "Start one sandbox workflow and allow existing histories to drain during rollback."
+            ],
+            "rollback": "Stop new workflows; drain or manually recover existing histories without deleting them."
+          }
+        }
+      ],
+      "recommendedOptionId": "outbox-reconciler",
+      "recommendation": "Use a managed ledger plus active reconciliation for real providers; start with the managed-ledger option for a narrow sandbox if contracts are strong."
+    }
+  ],
+  "openQuestions": [
+    "Which customer and workforce identity providers, token claims, and tenant model are approved?",
+    "Can graph and provider ingress be private on the selected deployment platform?",
+    "Which providers support idempotency keys, authoritative lookup, and signed webhooks?",
+    "What RPO, RTO, reconciliation SLO, and recovery staffing model are approved?"
+  ]
+}

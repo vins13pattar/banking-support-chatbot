@@ -22,6 +22,8 @@ class BankingSupportState(TypedDict):
     thread_id: str
 
     # --- Customer Context ---
+    tenant_id: str
+    customer_subject: str | None
     customer_id: str | None
     customer_verified: bool
 

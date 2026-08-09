@@ -1,10 +1,12 @@
-export function getApiKey(): string | null {
-  try {
-    if (typeof window === "undefined") return null;
-    return window.localStorage.getItem("lg:chat:apiKey") ?? null;
-  } catch {
-    // no-op
-  }
+// Development-only bridge between the stream and thread clients. A refresh
+// intentionally clears the value; production OIDC owns token acquisition and
+// refresh without browser storage.
+let inMemoryApiKey: string | null = null;
 
-  return null;
+export function getApiKey(): string | null {
+  return inMemoryApiKey;
+}
+
+export function setApiKey(apiKey: string): void {
+  inMemoryApiKey = apiKey || null;
 }

@@ -1,0 +1,7 @@
+flowchart LR
+  G["LangGraph runtime"] --> L["Managed transactional ledger"]
+  G --> T["Provider adapter"]
+  T --> P["Bank provider"]
+  P --> T
+  T --> L
+  O["Operator query"] --> L

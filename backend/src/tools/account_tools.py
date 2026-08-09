@@ -35,7 +35,7 @@ def make_account_tools(customer_id: str):
                     "status": acc.status,
                 }
                 for acc in accounts
-            ]
+            ],
         }
 
     class GetAccountBalanceInput(BaseModel):

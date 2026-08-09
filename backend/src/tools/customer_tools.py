@@ -3,7 +3,7 @@
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
-from src.services.customer_service import verify_customer, get_customer_by_number
+from src.services.customer_service import get_customer_by_number, verify_customer
 from src.services.masking import mask_phone_number
 
 
@@ -27,7 +27,10 @@ def verify_customer_tool(customer_number: str, dob: str, last_4_phone: str) -> d
             "full_name": customer.full_name,
             "phone_masked": mask_phone_number(customer.phone_masked),
         }
-    return {"status": "error", "message": "Verification failed. Invalid customer number, DOB, or phone digits."}
+    return {
+        "status": "error",
+        "message": "Verification failed. Invalid customer number, DOB, or phone digits.",
+    }
 
 
 class GetCustomerProfileInput(BaseModel):
